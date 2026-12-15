@@ -4,13 +4,22 @@
 
 为「小红书科技薯 · 年度存档小工具大赏」（2026.12.4–12.21）而做，方向：**#存档我的春夏秋冬 / #我的2026存档**。
 
+![海报效果](preview-poster.png)
+![工具界面](note-image-demo.png)
+
 ## 它做什么
 
 1. 选 1–12 张照片（本地读取，不上传）。
-2. 读 JPEG 的 EXIF `DateTimeOriginal` 取拍摄月份；没有 EXIF 时退回文件修改时间；再按月份归到四季。点照片左上角的「春/夏/秋/冬」可手动改。
+2. 读 JPEG 的 EXIF `DateTimeOriginal` 取拍摄月份；没有 EXIF 时退回文件修改时间；按月份归到四季。点照片左上角的「春/夏/秋/冬」可手动改。
 3. Canvas 生成 3:4 海报：年份、标题、一句心情、四季照片（每季最多 3 张）、每张照片的月份、覆盖月份数与「最常在几月」。
 4. **保存到相册**：`writeTempFile` → `saveImageToPhotosAlbum`（客户端 9.42+）。
 5. **发笔记**：`writeTempFile` → `postNote`，正文自带 `#年度存档小工具大赏 #存档我的春夏秋冬 #2026年度回忆`。
+
+## v1.1（2026-12-15 第 52 轮二次打磨）
+
+- 海报加纸面点阵质感、四季色条（春绿 / 夏蓝 / 秋橙 / 冬灰）、右下角品牌与「照片不上传」说明；
+- 交付页加**真实使用态**截图 `note-image-demo.png` 与空白模板 `cover.png`（发笔记可用）；
+- 修掉一个真机上会误导的行为：**旧客户端不再静默降级为“下载图片”**，而是提示“请升级 App 后重试”；只有浏览器（没有 `window.xhs`）才走下载降级。
 
 ## 容器合规（对照官方《小工具容器能力清单》）
 
@@ -24,7 +33,7 @@
 | ES2017 / Chrome 61 基线 | ✅ `acorn` 以 `ecmaVersion: 2017` 解析通过 |
 | 本地缓存用容器 Storage，禁止回退浏览器存储 | ✅ 仅 `setStorage/getStorage`（9.46+），失败只提示不回退 |
 | 图片预览 `data:`/`blob:` | ✅ 选图用 `URL.createObjectURL`，导出用 `canvas.toDataURL` |
-| ZIP ≤ 10 MiB / 解压 ≤ 30 MiB / ≤ 2000 条目 | ✅ 13,144 B 压缩 / 36,011 B 解压 / 4 条目 |
+| ZIP ≤ 10 MiB / 解压 ≤ 30 MiB / ≤ 2000 条目 | ✅ 13,384 B 压缩 / 36,764 B 解压 / 4 条目 |
 
 ## 可复跑的验证
 
@@ -33,14 +42,15 @@ node test/core.test.js                          # 143/143：季节映射、月�
 node tools/static-scan.mjs .                     # 55/55：内联脚本、行内事件、外域引用、禁用 API、ES2017、体积
 node tools/e2e.mjs .                             # 真 Chrome：注入 7 张合成照片 → 生成 1080×1440 → 切季节 → 降级提示
 powershell -File tools/build-zip.ps1 -Root .     # 打包 + 结构/体积/SHA256 校验（zip-report.json）
-node tools/cover.mjs .                           # 生成提审封面 cover.png
+node tools/cover.mjs .                           # 提审封面 cover.png（空白模板）
+node tools/note-shot.mjs .                       # 使用态截图 note-image-demo.png
 ```
 
 实测记录（2026-12-15，本机 Chrome 159，Windows）：
 
-- `e2e-report.json`：7 张照片 → 季节 `春 夏 夏 秋 冬 春 冬`；海报 `1080×1440`，dataURL 441 KB；切季节后海报正确失效；浏览器内保存降级为下载、发笔记提示需在小红书内打开；`browserErrors: []`。
-- `compliance-report.json`：55 项全部 PASS，包体 36,011 B。
-- `zip-report.json`：根入口 ✅、HTML 数 1、非法路径 0、SHA256 `d5bcf20d…`。
+- `e2e-report.json`：7 张照片 → 季节 `春 夏 夏 秋 冬 春 冬`；海报 `1080×1440`，dataURL 434 KB；切季节后海报正确失效；浏览器内保存降级为下载、发笔记提示需在小红书内打开；`browserErrors: []`。
+- `compliance-report.json`：55 项全部 PASS，包体 36,764 B。
+- `zip-report.json`：根入口 ✅、HTML 数 1、非法路径 0、SHA256 `fa741d20…`。
 
 ## 未验证（不冒充已验证）
 
@@ -60,6 +70,7 @@ tools/static-scan.mjs 静态合规扫描（55）→ compliance-report.json
 tools/e2e.mjs       真浏览器 e2e → e2e-report.json / preview-poster.png
 tools/build-zip.ps1 打包 + 校验 → annual-2026-minitool.zip / zip-report.json
 tools/cover.mjs     提审封面 → cover.png
+tools/note-shot.mjs 使用态截图 → note-image-demo.png
 SUBMIT-GUIDE.md     10 分钟提审与发笔记步骤
 ```
 

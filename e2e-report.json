@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-15T14:56:14.604Z",
+  "at": "2026-12-15T15:54:44.672Z",
   "page": "file:///D:/code/makemoney/products/xhs-annual-2026/index.html",
   "value": {
     "steps": [
@@ -52,6 +52,16 @@
       }
     ],
     "countText": "7 / 12",
+    "thumbPrefixes": [
+      "data:image/j",
+      "data:image/j",
+      "data:image/j",
+      "data:image/j",
+      "data:image/j",
+      "data:image/j",
+      "data:image/j"
+    ],
+    "blobImgs": 0,
     "badges": [
       "春",
       "夏",

@@ -22,7 +22,8 @@
 
 ## 版本
 
-- **v1.3.8（本轮）**：SUBMIT-GUIDE 增加「评选权重与笔记打法」——官方四维（使用 30% / 传播 20% / 视觉 30% / 主题 20%）+ 可照填的笔记清单（标题/首图/正文/话题/置顶评论/发布时间/二次传播），把分发当主战场。
+- **v1.3.9（本轮）**：补上提审素材 **`icon.png`（1024×1024 方形）**——奶油纸底 + 2026 衬线 +「年度存档」+ 四季四色圆点，`tools/icon.mjs` 可重渲染。降低人的操作成本，也覆盖控制台可能要求的图标位。
+- **v1.3.8**：SUBMIT-GUIDE 增加「评选权重与笔记打法」——官方四维（使用 30% / 传播 20% / 视觉 30% / 主题 20%）+ 可照填的笔记清单（标题/首图/正文/话题/置顶评论/发布时间/二次传播），把分发当主战场。
 - **v1.3.7**：加一道**第三方规范交叉核对**——用社区维护的 `minitool-zip-builder`（官方 1.6.0 Skill 基线）里的 `zip-artifact-spec.md` 逐条对照：入口在根、只允许 html/css/js/图片/字体/json、脚本必须外置且为**经典脚本**（不用 module/import）、禁内联事件/`eval`/WASM/iframe/外域资源、路径用 `./`、单 HTML——全部满足；其 `audit_artifact.mjs` 对 dist 与 zip 均 **PASS（0 warning）**。
 - **v1.3.6**：按 2026-11 公开复盘校正提审信息——上传入口是 **creator.xiaohongshu.com → Builder hub → 小工具**；版本配置里要手动勾 **「本地存储」** 权限（否则线上保存失败）；审核约 **1–2 个工作日**，因此最晚 **12-18** 提交。卡片与指南同步。
 - **v1.3.5**：新增**失败路径 e2e**（不改产品代码，只补验证）——相册拒绝、发笔记失败、赞赏未开通、旧客户端 9.40（<9.42）、存储读写被拒，全部走通且提示正确：保存失败显示「保存失败：…」、发笔记失败显示「发笔记失败：…」、赞赏被拒后入口隐藏并提示「暂未开通」、旧客户端提示「请升级 App」而不是静默下载、存储失败不崩。
@@ -106,6 +107,7 @@ tools/stress-12.mjs 12 张照片压力测试 → stress-season.png / stress-grid
 tools/stress-large.mjs 12×12MP 大图压力 → stress-large.png / stress-large-report.json
 tools/exif-e2e.mjs  EXIF 方向测试 → exif-orientation-report.json
 tools/failure-e2e.mjs 失败路径测试 → failure-report.json
+tools/icon.mjs     渲染提审图标 → icon.png（1024×1024）
 注：third-party-audit.txt 是社区 Skill 的 audit_artifact.mjs 对我们 dist/zip 的输出（PASS）
 tools/cover.mjs     提审封面 → cover.png
 tools/note-shot.mjs 使用态截图 → note-image-demo.png

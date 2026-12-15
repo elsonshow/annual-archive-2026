@@ -134,6 +134,84 @@ var AnnualCore = (function () {
     return { width: POSTER.width, height: POSTER.height, rows: rows, bottom: y - POSTER.bandGap };
   }
 
+  // 九宫格版式：3×3、等宽方格；不足 9 张时其余画虚线槽
+  var GRID = {
+    width: 1080,
+    height: 1440,
+    padX: 72,
+    top: 356,
+    cell: 300,
+    gap: 18,
+    cols: 3,
+    rows: 3,
+    statsY: 1330
+  };
+
+  function gridLayout(count) {
+    var n = Math.max(0, Math.min(9, Number(count) || 0));
+    var cells = [];
+    for (var i = 0; i < 9; i++) {
+      var col = i % GRID.cols;
+      var row = Math.floor(i / GRID.cols);
+      cells.push({
+        x: GRID.padX + col * (GRID.cell + GRID.gap),
+        y: GRID.top + row * (GRID.cell + GRID.gap),
+        w: GRID.cell,
+        h: GRID.cell,
+        filled: i < n
+      });
+    }
+    return {
+      width: GRID.width,
+      height: GRID.height,
+      cells: cells,
+      bottom: GRID.top + GRID.rows * GRID.cell + (GRID.rows - 1) * GRID.gap
+    };
+  }
+
+  // 从照片里挑最多 max 张铺九宫格：先保证每个月份都有代表，再按均匀间隔补齐；展示按月份排序
+  function pickGridPhotos(photos, max) {
+    var limit = Math.max(0, Math.min(9, Number(max) || 9));
+    var list = (photos || []).slice();
+    var indexed = list.map(function (p, i) { return { p: p, i: i }; });
+    indexed.sort(function (a, b) {
+      var ma = Number(a.p && a.p.month) || 0;
+      var mb = Number(b.p && b.p.month) || 0;
+      if (ma !== mb) return ma - mb;
+      return a.i - b.i;
+    });
+    if (indexed.length <= limit) return indexed.map(function (x) { return x.p; });
+
+    var chosen = [];
+    var used = {};
+    var seenMonth = {};
+    var k;
+    for (k = 0; k < indexed.length && chosen.length < limit; k++) {
+      var m = Number(indexed[k].p && indexed[k].p.month) || 0;
+      if (seenMonth[m]) continue;
+      seenMonth[m] = true;
+      chosen.push(indexed[k]);
+      used[indexed[k].i] = true;
+    }
+    var remaining = limit - chosen.length;
+    if (remaining > 0) {
+      var rest = indexed.filter(function (x) { return !used[x.i]; });
+      for (var j = 0; j < remaining && rest.length; j++) {
+        var idx = Math.floor((j + 1) * rest.length / (remaining + 1));
+        if (idx >= rest.length) idx = rest.length - 1;
+        chosen.push(rest[idx]);
+        rest.splice(idx, 1);
+      }
+    }
+    chosen.sort(function (a, b) {
+      var ma = Number(a.p && a.p.month) || 0;
+      var mb = Number(b.p && b.p.month) || 0;
+      if (ma !== mb) return ma - mb;
+      return a.i - b.i;
+    });
+    return chosen.map(function (x) { return x.p; });
+  }
+
   // 逐字测量换行（中文无空格，按字宽切开），measure(str) 由调用方提供
   function wrapByMeasure(text, maxWidth, measure, maxLines) {
     var s = String(text == null ? '' : text);
@@ -222,6 +300,9 @@ var AnnualCore = (function () {
     groupBySeason: groupBySeason,
     monthsLabel: monthsLabel,
     buildStats: buildStats,
+    GRID: GRID,
+    gridLayout: gridLayout,
+    pickGridPhotos: pickGridPhotos,
     posterLayout: posterLayout,
     wrapByMeasure: wrapByMeasure,
     parseExifDate: parseExifDate

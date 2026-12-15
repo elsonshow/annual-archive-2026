@@ -279,61 +279,92 @@ var AnnualCore = (function () {
     return lines;
   }
 
-  // JPEG APP1 EXIF 里的 DateTimeOriginal → { y, m, d }；解析不出返回 null（不猜）
-  function parseExifDate(buffer) {
+  // 解析 JPEG 头：EXIF 日期/方向 + SOF 原始像素尺寸。
+  // 返回 { year, month, day, orientation, rawWidth, rawHeight }；任何一项解析不出就是 null（不猜）。
+  function parseJpegInfo(buffer) {
     try {
       if (!buffer || buffer.byteLength < 20) return null;
       var view = new DataView(buffer);
       if (view.getUint16(0, false) !== 0xFFD8) return null; // SOI
       var offset = 2;
       var length = view.byteLength;
+      var info = { year: null, month: null, day: null, orientation: null, rawWidth: null, rawHeight: null };
       while (offset + 4 < length) {
         if (view.getUint8(offset) !== 0xFF) { offset++; continue; }
         var marker = view.getUint8(offset + 1);
         if (marker === 0xD8 || marker === 0x01) { offset += 2; continue; }
+        if (marker === 0xD9) break;
         var size = view.getUint16(offset + 2, false);
         if (marker === 0xE1) {
-          // APP1: "Exif\0\0"
           var p = offset + 4;
-          if (!(view.getUint32(p) === 0x45786966 && view.getUint16(p + 4, false) === 0)) { offset += 2 + size; continue; }
-          return readTiffDate(view, p + 6, p - 6);
+          if (view.getUint32(p) === 0x45786966 && view.getUint16(p + 4, false) === 0) {
+            var exif = readTiff(view, p + 6);
+            if (exif) {
+              if (exif.year) { info.year = exif.year; info.month = exif.month; info.day = exif.day; }
+              if (exif.orientation) info.orientation = exif.orientation;
+            }
+          }
         }
-        if (marker === 0xDA) return null; // SOS：元数据区结束
+        // SOF0/1/2/3/5/6/7/9/10/11/13/14/15：precision(1) height(2) width(2)
+        if (marker >= 0xC0 && marker <= 0xCF && marker !== 0xC4 && marker !== 0xC8 && marker !== 0xCC) {
+          var sof = offset + 4;
+          if (sof + 5 <= length) {
+            info.rawHeight = view.getUint16(sof + 1, false);
+            info.rawWidth = view.getUint16(sof + 3, false);
+          }
+        }
+        if (marker === 0xDA) break; // SOS：元数据区结束
         offset += 2 + size;
       }
-      return null;
+      if (info.year === null && info.orientation === null && info.rawWidth === null) return null;
+      return info;
     } catch (e) { return null; }
   }
 
-  function readTiffDate(view, tiffStart, _base) {
+  // 保留旧接口：只取日期
+  function parseExifDate(buffer) {
+    var info = parseJpegInfo(buffer);
+    if (!info || !info.year) return null;
+    return { year: info.year, month: info.month, day: info.day };
+  }
+
+  function readTiff(view, tiffStart) {
     var little = view.getUint16(tiffStart, false) === 0x4949;
     function u16(o) { return view.getUint16(tiffStart + o, little); }
     function u32(o) { return view.getUint32(tiffStart + o, little); }
     if (u16(2) !== 42) return null;
     var ifd0 = u32(4);
-    var exifIfd = null;
     var n = u16(ifd0);
+    var out = { year: null, month: null, day: null, orientation: null };
     for (var i = 0; i < n; i++) {
       var entry = ifd0 + 2 + i * 12;
       var tag = u16(entry);
-      if (tag === 0x8769) { exifIfd = u32(entry + 8); break; }
+      if (tag === 0x0112) {
+        var o = u16(entry + 8);
+        if (o >= 1 && o <= 8) out.orientation = o;
+      }
     }
-    if (!exifIfd) return null;
+    var exifIfd = null;
+    for (var j = 0; j < n; j++) {
+      var e2 = ifd0 + 2 + j * 12;
+      if (u16(e2) === 0x8769) { exifIfd = u32(e2 + 8); break; }
+    }
+    if (!exifIfd) return out;
     var m = u16(exifIfd);
-    for (var j = 0; j < m; j++) {
-      var e = exifIfd + 2 + j * 12;
+    for (var k = 0; k < m; k++) {
+      var e = exifIfd + 2 + k * 12;
       if (u16(e) !== 0x9003) continue; // DateTimeOriginal
       var count = u32(e + 4);
       var valueOff = u32(e + 8);
-      if (count < 19) return null;
+      if (count < 19) return out;
       var chars = [];
-      for (var k = 0; k < 19; k++) chars.push(String.fromCharCode(view.getUint8(tiffStart + valueOff + k)));
-      var text = chars.join(''); // "YYYY:MM:DD HH:MM:SS"
+      for (var q = 0; q < 19; q++) chars.push(String.fromCharCode(view.getUint8(tiffStart + valueOff + q)));
+      var text = chars.join('');
       var mm = /^(\d{4}):(\d{2}):(\d{2})/.exec(text);
-      if (!mm) return null;
-      return { year: Number(mm[1]), month: Number(mm[2]), day: Number(mm[3]) };
+      if (mm) { out.year = Number(mm[1]); out.month = Number(mm[2]); out.day = Number(mm[3]); }
+      return out;
     }
-    return null;
+    return out;
   }
 
   return {
@@ -352,6 +383,7 @@ var AnnualCore = (function () {
     certLayout: certLayout,
     posterLayout: posterLayout,
     wrapByMeasure: wrapByMeasure,
+    parseJpegInfo: parseJpegInfo,
     parseExifDate: parseExifDate
   };
 })();

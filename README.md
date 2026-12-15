@@ -22,7 +22,8 @@
 
 ## 版本
 
-- **v1.3.4（本轮）**：处理 **EXIF 方向**——手机照片常把方向存在 EXIF 里。现代浏览器解码时会自动应用，但 Chrome 61 基线（安卓老 WebView）不会；现在读出 `orientation` 与 JPEG 原始宽高，只有在内核**没有**交换宽高（即未应用方向）时才手动把方向烘进像素，避免「旧机横着、现代机又转一次」。用一张 40×20、orientation=6 的合成 JPEG 验证：缩略图得到 20×40 竖图，且只应用一次。单测 201 → **206**。
+- **v1.3.5（本轮）**：新增**失败路径 e2e**（不改产品代码，只补验证）——相册拒绝、发笔记失败、赞赏未开通、旧客户端 9.40（<9.42）、存储读写被拒，全部走通且提示正确：保存失败显示「保存失败：…」、发笔记失败显示「发笔记失败：…」、赞赏被拒后入口隐藏并提示「暂未开通」、旧客户端提示「请升级 App」而不是静默下载、存储失败不崩。
+- **v1.3.4**：处理 **EXIF 方向**——手机照片常把方向存在 EXIF 里。现代浏览器解码时会自动应用，但 Chrome 61 基线（安卓老 WebView）不会；现在读出 `orientation` 与 JPEG 原始宽高，只有在内核**没有**交换宽高（即未应用方向）时才手动把方向烘进像素，避免「旧机横着、现代机又转一次」。用一张 40×20、orientation=6 的合成 JPEG 验证：缩略图得到 20×40 竖图，且只应用一次。单测 201 → **206**。
 - **v1.3.3**：照片改为**串行解码**（一次只解一张原图，避免 12 张 12MP 同时解码把手机内存打爆），并显示「处理中 n/N」进度；实测 12 张 12MP（4.52 MB JPEG）全部加入 **828 ms**、生成海报 **102 ms**、无异常。
 - **v1.4**：新增**年度奖状**版式（名字 + 三件成就 → 1080×1440 奖状，含双线边框、超大 2026 水印、红色「四季存档」印章），版式切换会显示/隐藏对应输入卡；发笔记话题自动切换为 `#2026值得奖奖`；单测 195 → **201**。
 - **v1.3.2**：九宫格的挑选改为**在月份轴上等距取样**（12 个月里挑 9 张会覆盖 1 月到 12 月，而不是只取前 9 个月）；统计行不再在「每月只有 1 张」时硬说「最常在 1 月」；新增 **12 张照片压力测试**（上限、第 13 张被拒绝、两种版式都生成、无异常）。
@@ -56,6 +57,7 @@ node tools/e2e.mjs .                             # 真 Chrome：两种版式各�
 node tools/stress-12.mjs .                       # 12 张上限压力：两种版式 1080×1440 + 第 13 张被拒绝
 node tools/stress-large.mjs .                     # 12 张 12MP 大图：耗时 + 结果（stress-large-report.json）
 node tools/exif-e2e.mjs .                         # EXIF orientation=6 的 40×20 JPEG → 缩略图应为 20×40（方向只应用一次）
+node tools/failure-e2e.mjs .                      # 失败路径：相册拒绝 / 发笔记失败 / 赞赏未开通 / 旧客户端 / 存储被拒
 powershell -File tools/build-zip.ps1 -Root .     # 打包 + 结构/体积/SHA256 校验（zip-report.json）
 node tools/cover.mjs .                           # 提审封面 cover.png（四季档空白模板）
 node tools/note-shot.mjs .                       # 使用态截图 note-image-demo.png
@@ -100,6 +102,7 @@ tools/build-zip.ps1 打包 + 校验 → annual-2026-minitool.zip / zip-report.js
 tools/stress-12.mjs 12 张照片压力测试 → stress-season.png / stress-grid.png / stress-report.json
 tools/stress-large.mjs 12×12MP 大图压力 → stress-large.png / stress-large-report.json
 tools/exif-e2e.mjs  EXIF 方向测试 → exif-orientation-report.json
+tools/failure-e2e.mjs 失败路径测试 → failure-report.json
 tools/cover.mjs     提审封面 → cover.png
 tools/note-shot.mjs 使用态截图 → note-image-demo.png
 SUBMIT-GUIDE.md     10 分钟提审与发笔记步骤

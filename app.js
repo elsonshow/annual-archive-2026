@@ -17,6 +17,7 @@
     white: '#FFFFFF'
   };
   var FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif';
+  var SEASON_COLOR = { spring: '#7BA05B', summer: '#3F8FC4', autumn: '#C97B3A', winter: '#8A92A8' };
   var MAX_PHOTOS = 12;
   var MIN_CLIENT_SAVE = 9420;   // saveImageToPhotosAlbum / postNote 基线
   var MIN_CLIENT_STORAGE = 9460; // setStorage 基线
@@ -227,6 +228,17 @@
     // 纸面与细框
     ctx.fillStyle = COLORS.paper;
     ctx.fillRect(0, 0, W, H);
+
+    // 极淡的点阵（纸面质感），只在帧内
+    ctx.fillStyle = 'rgba(30,26,21,0.045)';
+    for (var gy = 48; gy < H - 44; gy += 54) {
+      for (var gx = 48; gx < W - 44; gx += 54) {
+        ctx.beginPath();
+        ctx.arc(gx, gy, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     ctx.strokeStyle = COLORS.line;
     ctx.lineWidth = 2;
     ctx.strokeRect(28, 28, W - 56, H - 56);
@@ -238,7 +250,7 @@
     ctx.fillStyle = COLORS.muted;
     setFont(ctx, 19, 400);
     ctx.textAlign = 'right';
-    ctx.fillText('年度存档 · 2026', W - C.POSTER.padX, C.POSTER.labelY);
+    ctx.fillText('四季存档 · 2026', W - C.POSTER.padX, C.POSTER.labelY);
     ctx.textAlign = 'left';
 
     // 年份
@@ -281,8 +293,11 @@
       var seasonKey = row.season;
       var photos = bySeason[seasonKey];
 
-      // 标签区：季节字 + 月份范围 + 该季节实际照片月份
+      // 标签区：季节色条 + 季节字 + 月份范围
       ctx.textAlign = 'left';
+      ctx.fillStyle = SEASON_COLOR[seasonKey] || COLORS.accent;
+      roundRect(ctx, C.POSTER.padX, row.y + 16, 44, 6, 3);
+      ctx.fill();
       ctx.fillStyle = COLORS.ink;
       setFont(ctx, 54, 700);
       ctx.fillText(C.SEASON_LABEL[seasonKey], C.POSTER.padX, row.y + 70);
@@ -355,7 +370,7 @@
     ctx.fillStyle = COLORS.muted;
     setFont(ctx, 18, 400);
     ctx.textAlign = 'right';
-    ctx.fillText('照片只在本机处理 · 不上传', W - C.POSTER.padX, C.POSTER.statsY);
+    ctx.fillText('四季存档 2026 · 照片不上传', W - C.POSTER.padX, C.POSTER.statsY);
     ctx.textAlign = 'left';
 
     return canvas;
@@ -401,8 +416,9 @@
   function savePoster() {
     if (!state.posterUrl) { toast('先生成海报'); return; }
     var dataUrl = state.posterUrl;
+    if (!window.xhs) { downloadFallback(dataUrl); return; }
     getMiniTool(MIN_CLIENT_SAVE, ['writeTempFile', 'saveImageToPhotosAlbum']).then(function (mt) {
-      if (!mt) { downloadFallback(dataUrl); return; }
+      if (!mt) { toast('当前小红书版本不支持保存到相册，请升级 App 后重试'); return; }
       return mt.writeTempFile({ data: dataUrl }).then(function (res) {
         var filePath = res && res.filePath;
         if (!filePath) throw new Error('临时文件写入失败');
@@ -438,8 +454,9 @@
 
   function postNote() {
     if (!state.posterUrl) { toast('先生成海报'); return; }
+    if (!window.xhs) { toast('发笔记需在小红书 App 内打开本工具'); return; }
     getMiniTool(MIN_CLIENT_SAVE, ['writeTempFile', 'postNote']).then(function (mt) {
-      if (!mt) { toast('发笔记需在小红书 App 内打开本工具'); return; }
+      if (!mt) { toast('当前小红书版本不支持发笔记，请升级 App 后重试'); return; }
       return mt.writeTempFile({ data: state.posterUrl }).then(function (res) {
         var filePath = res && res.filePath;
         if (!filePath) throw new Error('图片写入失败');

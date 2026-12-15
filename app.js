@@ -1,0 +1,572 @@
+/* 四季存档 2026 — 界面、Canvas 海报与平台 API 适配。
+   容器约束：ES2017 / Chrome 61；无网络请求；无内联脚本；事件全部 addEventListener。 */
+(function () {
+  'use strict';
+
+  var C = window.AnnualCore;
+  if (!C) return;
+
+  var COLORS = {
+    paper: '#F7F2E9',
+    paperDeep: '#EFE6D6',
+    ink: '#1E1A15',
+    muted: '#7A6E5F',
+    line: '#DCCFB9',
+    accent: '#C8402F',
+    accentSoft: '#F3D9D2',
+    white: '#FFFFFF'
+  };
+  var FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif';
+  var MAX_PHOTOS = 12;
+  var MIN_CLIENT_SAVE = 9420;   // saveImageToPhotosAlbum / postNote 基线
+  var MIN_CLIENT_STORAGE = 9460; // setStorage 基线
+  var STORAGE_KEY = 'annual2026.config.v1';
+
+  var state = {
+    photos: [],
+    title: '我的 2026',
+    mood: '',
+    posterUrl: '',
+    busy: false
+  };
+
+  var el = {};
+
+  function $(id) { return document.getElementById(id); }
+
+  function toast(msg) {
+    if (!el.toast) return;
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    window.clearTimeout(toast._t);
+    toast._t = window.setTimeout(function () { el.toast.classList.remove('show'); }, 2600);
+  }
+
+  // ---------- 客户端版本（按官方 §3.6 逐级判空，失败即“版本未知”，不回退） ----------
+  function readBuildVersion(launchOptions) {
+    var miniToolEnv = launchOptions && launchOptions.miniToolEnv;
+    var value = miniToolEnv && miniToolEnv.buildVersion;
+    if (typeof value !== 'number' && typeof value !== 'string') return null;
+    if (!/^[1-9]\d{6,}$/.test(String(value))) return null;
+    var version = Number(value);
+    return Number.isSafeInteger(version) ? version : null;
+  }
+
+  function getBuildVersion() {
+    var xhs = window.xhs;
+    var sync = readBuildVersion(xhs && xhs.launchOptions);
+    if (sync !== null) return Promise.resolve(sync);
+    var miniTool = xhs && xhs.miniTool;
+    if (!miniTool || typeof miniTool.getLaunchOptions !== 'function') return Promise.resolve(null);
+    return miniTool.getLaunchOptions().then(function (opts) {
+      return readBuildVersion(opts);
+    }).catch(function () { return null; });
+  }
+
+  function clientVersion(buildVersion) {
+    return Number.isSafeInteger(buildVersion) && buildVersion > 0 ? Math.floor(buildVersion / 1000) : null;
+  }
+
+  function getMiniTool(minClientVersion, methods) {
+    return getBuildVersion().then(function (build) {
+      var cv = clientVersion(build);
+      if (cv === null || cv < minClientVersion) return null;
+      var mt = window.xhs && window.xhs.miniTool;
+      if (!mt) return null;
+      for (var i = 0; i < methods.length; i++) {
+        if (typeof mt[methods[i]] !== 'function') return null;
+      }
+      return mt;
+    });
+  }
+
+  // ---------- 读取照片 ----------
+  function monthOfFile(file) {
+    return new Date(file.lastModified || Date.now()).getMonth() + 1;
+  }
+
+  function arrayBufferOf(file) {
+    return new Promise(function (resolve) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(reader.result); };
+      reader.onerror = function () { resolve(null); };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  function loadImage(url) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('decode-failed')); };
+      img.src = url;
+    });
+  }
+
+  // 统一缩到长边 ≤ 1024，控制内存；海报按 1080 宽绘制足够清晰
+  function downscale(img, maxSide) {
+    var w = img.naturalWidth || img.width;
+    var h = img.naturalHeight || img.height;
+    var scale = Math.min(1, maxSide / Math.max(w, h));
+    if (scale >= 1) return { source: img, w: w, h: h };
+    var canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    var ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return { source: canvas, w: canvas.width, h: canvas.height };
+  }
+
+  function addFiles(fileList) {
+    var files = [];
+    for (var i = 0; i < fileList.length; i++) files.push(fileList[i]);
+    files = files.slice(0, Math.max(0, MAX_PHOTOS - state.photos.length));
+    if (!files.length) { toast('最多 ' + MAX_PHOTOS + ' 张照片'); return; }
+
+    var jobs = files.map(function (file, index) {
+      var isJpeg = /\.jpe?g$/i.test(file.name || '') || file.type === 'image/jpeg';
+      var bufferJob = isJpeg ? arrayBufferOf(file) : Promise.resolve(null);
+      return bufferJob.then(function (buffer) {
+        var exif = buffer ? C.parseExifDate(buffer) : null;
+        var month = exif && exif.month ? exif.month : monthOfFile(file);
+        var url = URL.createObjectURL(file);
+        return loadImage(url).then(function (img) {
+          var scaled = downscale(img, 1024);
+          return {
+            id: 'p' + Date.now() + '-' + index,
+            name: file.name || 'photo',
+            url: url,
+            source: scaled.source,
+            w: scaled.w,
+            h: scaled.h,
+            month: month,
+            monthSource: exif && exif.month ? 'exif' : 'mtime',
+            season: C.seasonOfMonth(month)
+          };
+        }).catch(function () {
+          URL.revokeObjectURL(url);
+          return null;
+        });
+      });
+    });
+
+    Promise.all(jobs).then(function (loaded) {
+      var ok = loaded.filter(function (p) { return !!p; });
+      var failed = loaded.length - ok.length;
+      state.photos = state.photos.concat(ok);
+      renderPhotos();
+      if (ok.length) {
+        resetPoster();
+        toast('已加入 ' + ok.length + ' 张' + (failed ? '，' + failed + ' 张无法读取' : ''));
+      } else {
+        toast('照片读取失败，请换一张试试');
+      }
+    });
+  }
+
+  function cycleSeason(photo) {
+    var order = ['spring', 'summer', 'autumn', 'winter'];
+    var idx = order.indexOf(photo.season);
+    photo.season = order[(idx + 1) % order.length];
+    renderPhotos();
+    resetPoster();
+  }
+
+  function removePhoto(photo) {
+    state.photos = state.photos.filter(function (p) { return p.id !== photo.id; });
+    if (photo.url) URL.revokeObjectURL(photo.url);
+    renderPhotos();
+    resetPoster();
+  }
+
+  // ---------- 海报渲染 ----------
+  function roundRect(ctx, x, y, w, h, r) {
+    var radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function drawCover(ctx, img, x, y, w, h) {
+    var iw = img.width || img.naturalWidth;
+    var ih = img.height || img.naturalHeight;
+    var scale = Math.max(w / iw, h / ih);
+    var dw = iw * scale;
+    var dh = ih * scale;
+    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  }
+
+  function setFont(ctx, size, weight) {
+    ctx.font = (weight || 600) + ' ' + size + 'px ' + FONT;
+  }
+
+  function letterSpacingText(ctx, text, x, y, spacing) {
+    var cx = x;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charAt(i);
+      ctx.fillText(ch, cx, y);
+      cx += ctx.measureText(ch).width + spacing;
+    }
+    return cx - spacing;
+  }
+
+  function measureIn(ctx, str) { return ctx.measureText(str).width; }
+
+  function renderPoster() {
+    var W = C.POSTER.width;
+    var H = C.POSTER.height;
+    var canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext('2d');
+
+    // 纸面与细框
+    ctx.fillStyle = COLORS.paper;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = COLORS.line;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, 28, W - 56, H - 56);
+
+    // 顶部标签
+    ctx.fillStyle = COLORS.muted;
+    setFont(ctx, 21, 600);
+    letterSpacingText(ctx, 'ANNUAL ARCHIVE', C.POSTER.padX, C.POSTER.labelY, 6);
+    ctx.fillStyle = COLORS.muted;
+    setFont(ctx, 19, 400);
+    ctx.textAlign = 'right';
+    ctx.fillText('年度存档 · 2026', W - C.POSTER.padX, C.POSTER.labelY);
+    ctx.textAlign = 'left';
+
+    // 年份
+    ctx.fillStyle = COLORS.ink;
+    setFont(ctx, 132, 700);
+    ctx.fillText('2026', C.POSTER.padX - 6, C.POSTER.topYearY);
+    ctx.fillStyle = COLORS.accent;
+    ctx.fillRect(C.POSTER.padX, C.POSTER.topYearY + 22, 96, 8);
+
+    // 标题与心情（最多两行，超长自动截断并加省略号）
+    var title = (state.title || '').trim() || '我的 2026';
+    ctx.fillStyle = COLORS.ink;
+    setFont(ctx, 46, 700);
+    var titleMax = W - C.POSTER.padX * 2;
+    var titleLines = C.wrapByMeasure(title, titleMax, function (s) { return measureIn(ctx, s); }, 1);
+    var titleLine = titleLines.length ? titleLines[0] : title;
+    if (measureIn(ctx, title) > titleMax && titleLine.length) {
+      titleLine = titleLine.slice(0, Math.max(1, titleLine.length - 1)) + '…';
+    }
+    ctx.fillText(titleLine, C.POSTER.padX, C.POSTER.titleY);
+
+    var mood = (state.mood || '').trim();
+    if (mood) {
+      ctx.fillStyle = COLORS.muted;
+      setFont(ctx, 27, 400);
+      var lines = C.wrapByMeasure(mood, titleMax, function (s) { return measureIn(ctx, s); }, 2);
+      for (var li = 0; li < lines.length; li++) {
+        ctx.fillText(lines[li], C.POSTER.padX, C.POSTER.quoteY + li * 40);
+      }
+    }
+
+    // 季节行
+    var bySeason = C.groupBySeason(state.photos);
+    var counts = {};
+    C.SEASONS.forEach(function (s) { counts[s] = bySeason[s].length; });
+    var layout = C.posterLayout(counts);
+
+    for (var r = 0; r < layout.rows.length; r++) {
+      var row = layout.rows[r];
+      var seasonKey = row.season;
+      var photos = bySeason[seasonKey];
+
+      // 标签区：季节字 + 月份范围 + 该季节实际照片月份
+      ctx.textAlign = 'left';
+      ctx.fillStyle = COLORS.ink;
+      setFont(ctx, 54, 700);
+      ctx.fillText(C.SEASON_LABEL[seasonKey], C.POSTER.padX, row.y + 70);
+      ctx.fillStyle = COLORS.muted;
+      setFont(ctx, 19, 400);
+      ctx.fillText(C.SEASON_RANGE[seasonKey], C.POSTER.padX, row.y + 104);
+
+      // 照片槽位（空槽画虚线，保持版式完整）
+      for (var s = 0; s < row.slots.length; s++) {
+        var slot = row.slots[s];
+        var photo = slot.filled ? photos[s] : null;
+        if (photo && photo.source) {
+          ctx.save();
+          roundRect(ctx, slot.x, slot.y, slot.w, slot.h, 14);
+          ctx.clip();
+          drawCover(ctx, photo.source, slot.x, slot.y, slot.w, slot.h);
+          ctx.restore();
+          ctx.strokeStyle = 'rgba(30,26,21,0.10)';
+          ctx.lineWidth = 1;
+          roundRect(ctx, slot.x + 0.5, slot.y + 0.5, slot.w - 1, slot.h - 1, 14);
+          ctx.stroke();
+          ctx.fillStyle = COLORS.muted;
+          setFont(ctx, 15, 400);
+          ctx.fillText(photo.month + ' 月', slot.x + 2, slot.y + slot.h + C.POSTER.slotCaption);
+        } else {
+          ctx.save();
+          ctx.setLineDash([8, 7]);
+          ctx.strokeStyle = COLORS.line;
+          ctx.lineWidth = 2;
+          roundRect(ctx, slot.x + 1, slot.y + 1, slot.w - 2, slot.h - 2, 14);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = COLORS.muted;
+          setFont(ctx, 19, 400);
+          ctx.textAlign = 'center';
+          ctx.fillText(row.count === 0 ? '留白待填' : '收进这里', slot.x + slot.w / 2, slot.y + slot.h / 2 + 7);
+          ctx.textAlign = 'left';
+          ctx.restore();
+        }
+      }
+
+      // 多余照片只提示数量，不进海报（照片过多会挤掉版式）
+      if (photos.length > 3) {
+        ctx.fillStyle = COLORS.muted;
+        setFont(ctx, 17, 400);
+        ctx.textAlign = 'right';
+        ctx.fillText('另有 ' + (photos.length - 3) + ' 张未入图', C.POSTER.width - C.POSTER.padX, row.y + 92);
+        ctx.textAlign = 'left';
+      }
+
+      // 分隔线
+      ctx.strokeStyle = COLORS.line;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(C.POSTER.padX, row.y + row.h - 6);
+      ctx.lineTo(C.POSTER.width - C.POSTER.padX, row.y + row.h - 6);
+      ctx.stroke();
+    }
+
+    // 统计行
+    var stats = C.buildStats(state.photos);
+    var statsText = stats.count === 0
+      ? '还没有照片 · 选几张，四季会自动归位'
+      : stats.count + ' 张照片 · 覆盖 ' + stats.monthsCovered + ' 个月' +
+        (stats.busiestMonth ? ' · 最常在 ' + stats.busiestMonth + ' 月（' + stats.busiestCount + ' 张）' : '');
+    ctx.fillStyle = COLORS.ink;
+    setFont(ctx, 24, 600);
+    ctx.fillText(statsText, C.POSTER.padX, C.POSTER.statsY);
+
+    ctx.fillStyle = COLORS.muted;
+    setFont(ctx, 18, 400);
+    ctx.textAlign = 'right';
+    ctx.fillText('照片只在本机处理 · 不上传', W - C.POSTER.padX, C.POSTER.statsY);
+    ctx.textAlign = 'left';
+
+    return canvas;
+  }
+
+  function generate() {
+    if (state.busy) return;
+    state.busy = true;
+    el.generate.disabled = true;
+    el.status.textContent = '正在排版…';
+    window.setTimeout(function () {
+      try {
+        var canvas = renderPoster();
+        state.posterUrl = canvas.toDataURL('image/png');
+        el.preview.src = state.posterUrl;
+        el.previewWrap.classList.add('ready');
+        el.save.disabled = false;
+        el.post.disabled = false;
+        el.status.textContent = state.photos.length ? '海报已生成，可以保存或发笔记' : '空白模板已生成，先加照片更好看';
+      } catch (err) {
+        el.status.textContent = '生成失败：' + (err && err.message ? err.message : '未知错误');
+      }
+      state.busy = false;
+      el.generate.disabled = false;
+    }, 30);
+  }
+
+  function resetPoster() {
+    state.posterUrl = '';
+    el.preview.removeAttribute('src');
+    el.previewWrap.classList.remove('ready');
+    el.save.disabled = true;
+    el.post.disabled = true;
+    el.status.textContent = '';
+  }
+
+  // ---------- 保存 / 发笔记 ----------
+  function base64Only(dataUrl) {
+    var idx = dataUrl.indexOf(',');
+    return idx >= 0 ? dataUrl.slice(idx + 1) : dataUrl;
+  }
+
+  function savePoster() {
+    if (!state.posterUrl) { toast('先生成海报'); return; }
+    var dataUrl = state.posterUrl;
+    getMiniTool(MIN_CLIENT_SAVE, ['writeTempFile', 'saveImageToPhotosAlbum']).then(function (mt) {
+      if (!mt) { downloadFallback(dataUrl); return; }
+      return mt.writeTempFile({ data: dataUrl }).then(function (res) {
+        var filePath = res && res.filePath;
+        if (!filePath) throw new Error('临时文件写入失败');
+        return mt.saveImageToPhotosAlbum({ filePath: filePath });
+      }).then(function () {
+        toast('已保存到相册');
+      }).catch(function (err) {
+        toast('保存失败：' + (err && err.message ? err.message : '请重试'));
+      });
+    });
+  }
+
+  function downloadFallback(dataUrl) {
+    var a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = 'annual-2026.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    toast('当前不在小红书内，已按图片下载');
+  }
+
+  function noteContent() {
+    var title = (state.title || '').trim() || '我的 2026';
+    var mood = (state.mood || '').trim();
+    var lines = [];
+    lines.push(title);
+    if (mood) lines.push(mood);
+    lines.push('把 2026 的照片摊开，四季自己归位。');
+    lines.push('#年度存档小工具大赏 #存档我的春夏秋冬 #2026年度回忆');
+    return lines.join('\n').slice(0, 1000);
+  }
+
+  function postNote() {
+    if (!state.posterUrl) { toast('先生成海报'); return; }
+    getMiniTool(MIN_CLIENT_SAVE, ['writeTempFile', 'postNote']).then(function (mt) {
+      if (!mt) { toast('发笔记需在小红书 App 内打开本工具'); return; }
+      return mt.writeTempFile({ data: state.posterUrl }).then(function (res) {
+        var filePath = res && res.filePath;
+        if (!filePath) throw new Error('图片写入失败');
+        return mt.postNote({
+          title: (state.title || '我的 2026').slice(0, 20),
+          content: noteContent(),
+          pageType: 'photo_publish',
+          mediaInfo: { image_resources: [{ url: filePath }] }
+        });
+      }).then(function () {
+        toast('已打开发布页，记得带上话题');
+      }).catch(function (err) {
+        toast('发笔记失败：' + (err && err.message ? err.message : '请重试'));
+      });
+    });
+  }
+
+  // ---------- 本地缓存（容器 Storage；失败不设浏览器回退） ----------
+  function loadConfig() {
+    getMiniTool(MIN_CLIENT_STORAGE, ['getStorage']).then(function (mt) {
+      if (!mt) return null;
+      return mt.getStorage({ key: STORAGE_KEY }).then(function (res) {
+        var raw = res && res.data;
+        if (raw === null || raw === undefined || raw === '') return null;
+        var cfg = JSON.parse(raw);
+        return cfg && typeof cfg === 'object' ? cfg : null;
+      });
+    }).then(function (cfg) {
+      if (!cfg) return;
+      if (typeof cfg.title === 'string' && cfg.title.trim()) { state.title = cfg.title; el.title.value = cfg.title; }
+      if (typeof cfg.mood === 'string') { state.mood = cfg.mood; el.mood.value = cfg.mood; }
+    }).catch(function () {
+      // 读取失败不代表没有历史数据：保留当前状态，不覆盖、不改读浏览器存储
+    });
+  }
+
+  function saveConfig() {
+    getMiniTool(MIN_CLIENT_STORAGE, ['setStorage']).then(function (mt) {
+      if (!mt) return false;
+      var data = JSON.stringify({ title: state.title, mood: state.mood });
+      return mt.setStorage({ key: STORAGE_KEY, data: data }).then(function (res) {
+        return !!res && res.errMsg === 'setStorage:ok';
+      });
+    }).catch(function () { return false; });
+  }
+
+  // ---------- 渲染 ----------
+  function renderPhotos() {
+    el.count.textContent = state.photos.length ? state.photos.length + ' / ' + MAX_PHOTOS : '还没选照片';
+    el.strip.innerHTML = '';
+    state.photos.forEach(function (photo) {
+      var item = document.createElement('li');
+      item.className = 'photo';
+
+      var img = document.createElement('img');
+      img.src = photo.url;
+      img.alt = photo.name;
+      item.appendChild(img);
+
+      var badge = document.createElement('button');
+      badge.type = 'button';
+      badge.className = 'badge';
+      badge.textContent = C.SEASON_LABEL[photo.season];
+      badge.setAttribute('aria-label', '切换季节，当前' + C.SEASON_LABEL[photo.season]);
+      badge.addEventListener('click', function () { cycleSeason(photo); });
+      item.appendChild(badge);
+
+      var month = document.createElement('span');
+      month.className = 'month';
+      month.textContent = photo.month + ' 月';
+      item.appendChild(month);
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del';
+      del.textContent = '×';
+      del.setAttribute('aria-label', '移除这张照片');
+      del.addEventListener('click', function () { removePhoto(photo); });
+      item.appendChild(del);
+
+      el.strip.appendChild(item);
+    });
+  }
+
+  function init() {
+    el = {
+      pick: $('pick'), file: $('file'), strip: $('strip'), count: $('count'),
+      title: $('title'), mood: $('mood'), generate: $('generate'),
+      preview: $('preview'), previewWrap: $('previewWrap'),
+      save: $('save'), post: $('post'), status: $('status'), toast: $('toast')
+    };
+    if (!el.file || !el.generate) return;
+
+    el.pick.addEventListener('click', function () { el.file.click(); });
+    el.file.addEventListener('change', function () {
+      if (el.file.files && el.file.files.length) addFiles(el.file.files);
+      el.file.value = '';
+    });
+    el.title.addEventListener('input', function () {
+      state.title = el.title.value.slice(0, 20);
+      if (state.posterUrl) resetPoster();
+    });
+    el.mood.addEventListener('input', function () {
+      state.mood = el.mood.value.slice(0, 60);
+      if (state.posterUrl) resetPoster();
+    });
+    el.generate.addEventListener('click', generate);
+    el.save.addEventListener('click', savePoster);
+    el.post.addEventListener('click', postNote);
+
+    el.save.disabled = true;
+    el.post.disabled = true;
+    renderPhotos();
+    loadConfig();
+    saveConfig();
+
+    // 拖拽图片（桌面浏览器方便调试）
+    document.addEventListener('dragover', function (e) { e.preventDefault(); });
+    document.addEventListener('drop', function (e) {
+      e.preventDefault();
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

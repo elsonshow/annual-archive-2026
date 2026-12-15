@@ -172,15 +172,46 @@
     });
   }
 
+  // 当浏览器不按 EXIF 方向解码时（老 Android WebView / Chrome 61 基线），手动把方向烘进像素
+  function orientCanvas(img, orientation) {
+    var w = img.naturalWidth || img.width;
+    var h = img.naturalHeight || img.height;
+    var swap = orientation >= 5 && orientation <= 8;
+    var c = document.createElement('canvas');
+    c.width = swap ? h : w;
+    c.height = swap ? w : h;
+    var ctx = c.getContext('2d');
+    var m = {
+      2: [-1, 0, 0, 1, w, 0],
+      3: [-1, 0, 0, -1, w, h],
+      4: [1, 0, 0, -1, 0, h],
+      5: [0, 1, 1, 0, 0, 0],
+      6: [0, 1, -1, 0, h, 0],
+      7: [0, -1, -1, 0, h, w],
+      8: [0, -1, 1, 0, 0, w]
+    }[orientation] || [1, 0, 0, 1, 0, 0];
+    ctx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]);
+    ctx.drawImage(img, 0, 0);
+    return c;
+  }
+
   function loadOne(file, index) {
     var isJpeg = /\.jpe?g$/i.test(file.name || '') || file.type === 'image/jpeg';
     var bufferJob = isJpeg ? arrayBufferOf(file) : Promise.resolve(null);
     return bufferJob.then(function (buffer) {
-      var exif = buffer ? C.parseExifDate(buffer) : null;
-      var month = exif && exif.month ? exif.month : monthOfFile(file);
+      var info = buffer ? C.parseJpegInfo(buffer) : null;
+      var exifMonth = info && info.month ? info.month : null;
+      var month = exifMonth || monthOfFile(file);
+      var orientation = info && info.orientation ? info.orientation : 1;
       var url = URL.createObjectURL(file);
       return loadImage(url).then(function (img) {
-        var scaled = downscale(img, 960);
+        var source = img;
+        if (orientation >= 5 && orientation <= 8 && info && info.rawWidth && info.rawHeight) {
+          // 现代浏览器已按 EXIF 交换宽高（说明方向已应用）；老内核不会交换 → 需要自己转
+          var appliedByBrowser = img.naturalWidth === info.rawHeight && img.naturalHeight === info.rawWidth;
+          if (!appliedByBrowser) source = orientCanvas(img, orientation);
+        }
+        var scaled = downscale(source, 960);
         var thumb = '';
         try { thumb = makeThumb(scaled.source, 160); } catch (e) { thumb = url; }
         if (thumb !== url) URL.revokeObjectURL(url);
@@ -192,7 +223,7 @@
           w: scaled.w,
           h: scaled.h,
           month: month,
-          monthSource: exif && exif.month ? 'exif' : 'mtime',
+          monthSource: exifMonth ? 'exif' : 'mtime',
           season: C.seasonOfMonth(month)
         };
       }).catch(function () {

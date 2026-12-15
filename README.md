@@ -1,0 +1,72 @@
+# 四季存档 2026 · 小红书小工具
+
+把一年的照片摊开，按月份自动归到春 / 夏 / 秋 / 冬，生成一张 1080×1440 的年度存档海报：可保存到相册，也可一键唤起发笔记（带活动话题）。
+
+为「小红书科技薯 · 年度存档小工具大赏」（2026.12.4–12.21）而做，方向：**#存档我的春夏秋冬 / #我的2026存档**。
+
+## 它做什么
+
+1. 选 1–12 张照片（本地读取，不上传）。
+2. 读 JPEG 的 EXIF `DateTimeOriginal` 取拍摄月份；没有 EXIF 时退回文件修改时间；再按月份归到四季。点照片左上角的「春/夏/秋/冬」可手动改。
+3. Canvas 生成 3:4 海报：年份、标题、一句心情、四季照片（每季最多 3 张）、每张照片的月份、覆盖月份数与「最常在几月」。
+4. **保存到相册**：`writeTempFile` → `saveImageToPhotosAlbum`（客户端 9.42+）。
+5. **发笔记**：`writeTempFile` → `postNote`，正文自带 `#年度存档小工具大赏 #存档我的春夏秋冬 #2026年度回忆`。
+
+## 容器合规（对照官方《小工具容器能力清单》）
+
+| 规则 | 本工具 |
+| --- | --- |
+| ZIP 根目录唯一入口 `index.html` | ✅ 是，且只有 4 个文件 |
+| 脚本必须外置、禁止内联 `<script>` | ✅ 外置 `core.js` / `app.js` |
+| 禁止行内事件处理器（`onclick=`） | ✅ 全部 `addEventListener` |
+| 禁止外域引用 / 网络请求 / CDN | ✅ 无 `fetch`/`XHR`/`WebSocket`/外链/字体外链 |
+| 禁止 `eval` / `new Function` / WASM / Worker / `<iframe>` | ✅ 静态扫描逐个断言 |
+| ES2017 / Chrome 61 基线 | ✅ `acorn` 以 `ecmaVersion: 2017` 解析通过 |
+| 本地缓存用容器 Storage，禁止回退浏览器存储 | ✅ 仅 `setStorage/getStorage`（9.46+），失败只提示不回退 |
+| 图片预览 `data:`/`blob:` | ✅ 选图用 `URL.createObjectURL`，导出用 `canvas.toDataURL` |
+| ZIP ≤ 10 MiB / 解压 ≤ 30 MiB / ≤ 2000 条目 | ✅ 13,144 B 压缩 / 36,011 B 解压 / 4 条目 |
+
+## 可复跑的验证
+
+```bash
+node test/core.test.js                          # 143/143：季节映射、月份压缩、统计、版式不越界不重叠、换行、EXIF
+node tools/static-scan.mjs .                     # 55/55：内联脚本、行内事件、外域引用、禁用 API、ES2017、体积
+node tools/e2e.mjs .                             # 真 Chrome：注入 7 张合成照片 → 生成 1080×1440 → 切季节 → 降级提示
+powershell -File tools/build-zip.ps1 -Root .     # 打包 + 结构/体积/SHA256 校验（zip-report.json）
+node tools/cover.mjs .                           # 生成提审封面 cover.png
+```
+
+实测记录（2026-12-15，本机 Chrome 159，Windows）：
+
+- `e2e-report.json`：7 张照片 → 季节 `春 夏 夏 秋 冬 春 冬`；海报 `1080×1440`，dataURL 441 KB；切季节后海报正确失效；浏览器内保存降级为下载、发笔记提示需在小红书内打开；`browserErrors: []`。
+- `compliance-report.json`：55 项全部 PASS，包体 36,011 B。
+- `zip-report.json`：根入口 ✅、HTML 数 1、非法路径 0、SHA256 `d5bcf20d…`。
+
+## 未验证（不冒充已验证）
+
+- **没有在真实小红书客户端/真机里跑过**：本机没有开发者账号，也没有可登录的客户端。`saveImageToPhotosAlbum`、`postNote`、`setStorage` 的调用签名按官方文档写，但真机回执未测。
+- **没有提交提审**：需要你的账号（见 `SUBMIT-GUIDE.md`）。
+- 活动页原文未逐字核对，时间线与奖项来自两篇独立二手解读（WeaveFox 2026-12-07 / 12-09），以官方活动页为准。
+
+## 文件结构
+
+```
+index.html          入口（唯一 HTML）
+style.css           样式（可内联，这里外置）
+core.js             纯逻辑：季节映射 / 统计 / 版式 / 换行 / EXIF（无 DOM）
+app.js              界面、Canvas 海报、平台 API 适配
+test/core.test.js   Node 断言（143）
+tools/static-scan.mjs 静态合规扫描（55）→ compliance-report.json
+tools/e2e.mjs       真浏览器 e2e → e2e-report.json / preview-poster.png
+tools/build-zip.ps1 打包 + 校验 → annual-2026-minitool.zip / zip-report.json
+tools/cover.mjs     提审封面 → cover.png
+SUBMIT-GUIDE.md     10 分钟提审与发笔记步骤
+```
+
+## 本地预览
+
+直接打开 `index.html`（file:// 即可，无网络依赖）。浏览器里「保存到相册」会降级为下载 PNG，「发笔记」会提示需在小红书内打开——这是预期行为。
+
+## 许可
+
+MIT。海报版式与规则代码为本仓库原创；不包含任何第三方资源。

@@ -141,47 +141,64 @@
     files = files.slice(0, Math.max(0, MAX_PHOTOS - state.photos.length));
     if (!files.length) { toast('最多 ' + MAX_PHOTOS + ' 张照片'); return; }
 
-    var jobs = files.map(function (file, index) {
-      var isJpeg = /\.jpe?g$/i.test(file.name || '') || file.type === 'image/jpeg';
-      var bufferJob = isJpeg ? arrayBufferOf(file) : Promise.resolve(null);
-      return bufferJob.then(function (buffer) {
-        var exif = buffer ? C.parseExifDate(buffer) : null;
-        var month = exif && exif.month ? exif.month : monthOfFile(file);
-        var url = URL.createObjectURL(file);
-        return loadImage(url).then(function (img) {
-          var scaled = downscale(img, 960);
-          var thumb = '';
-          try { thumb = makeThumb(scaled.source, 160); } catch (e) { thumb = url; }
-          if (thumb !== url) URL.revokeObjectURL(url);
-          return {
-            id: 'p' + Date.now() + '-' + index,
-            name: file.name || 'photo',
-            thumb: thumb,
-            source: scaled.source,
-            w: scaled.w,
-            h: scaled.h,
-            month: month,
-            monthSource: exif && exif.month ? 'exif' : 'mtime',
-            season: C.seasonOfMonth(month)
-          };
-        }).catch(function () {
-          URL.revokeObjectURL(url);
-          return null;
+    var total = files.length;
+    var added = [];
+    var failed = 0;
+    if (el.count) el.count.textContent = '处理中 0 / ' + total;
+
+    // 串行处理：一次只解码一张原图，避免 12 张 12MP 同时解码把手机内存打爆
+    var chain = Promise.resolve();
+    files.forEach(function (file, index) {
+      chain = chain.then(function () {
+        return loadOne(file, index).then(function (photo) {
+          if (photo) added.push(photo); else failed++;
+          if (el.count) el.count.textContent = '处理中 ' + (index + 1) + ' / ' + total;
         });
       });
     });
 
-    Promise.all(jobs).then(function (loaded) {
-      var ok = loaded.filter(function (p) { return !!p; });
-      var failed = loaded.length - ok.length;
-      state.photos = state.photos.concat(ok);
+    chain.then(function () {
+      state.photos = state.photos.concat(added);
       renderPhotos();
-      if (ok.length) {
+      if (added.length) {
         resetPoster();
-        toast('已加入 ' + ok.length + ' 张' + (failed ? '，' + failed + ' 张无法读取' : ''));
+        toast('已加入 ' + added.length + ' 张' + (failed ? '，' + failed + ' 张无法读取' : ''));
       } else {
         toast('照片读取失败，请换一张试试');
       }
+    }).catch(function () {
+      toast('照片处理出错，请重试');
+      renderPhotos();
+    });
+  }
+
+  function loadOne(file, index) {
+    var isJpeg = /\.jpe?g$/i.test(file.name || '') || file.type === 'image/jpeg';
+    var bufferJob = isJpeg ? arrayBufferOf(file) : Promise.resolve(null);
+    return bufferJob.then(function (buffer) {
+      var exif = buffer ? C.parseExifDate(buffer) : null;
+      var month = exif && exif.month ? exif.month : monthOfFile(file);
+      var url = URL.createObjectURL(file);
+      return loadImage(url).then(function (img) {
+        var scaled = downscale(img, 960);
+        var thumb = '';
+        try { thumb = makeThumb(scaled.source, 160); } catch (e) { thumb = url; }
+        if (thumb !== url) URL.revokeObjectURL(url);
+        return {
+          id: 'p' + Date.now() + '-' + index,
+          name: file.name || 'photo',
+          thumb: thumb,
+          source: scaled.source,
+          w: scaled.w,
+          h: scaled.h,
+          month: month,
+          monthSource: exif && exif.month ? 'exif' : 'mtime',
+          season: C.seasonOfMonth(month)
+        };
+      }).catch(function () {
+        URL.revokeObjectURL(url);
+        return null;
+      });
     });
   }
 

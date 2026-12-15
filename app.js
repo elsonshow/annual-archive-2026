@@ -21,6 +21,7 @@
   var MAX_PHOTOS = 12;
   var MIN_CLIENT_SAVE = 9420;   // saveImageToPhotosAlbum / postNote 基线
   var MIN_CLIENT_STORAGE = 9460; // setStorage 基线
+  var MIN_CLIENT_REWARD = 9533;  // rewardAuthor / setCloseRetentionEnabled 基线
   var STORAGE_KEY = 'annual2026.config.v1';
 
   var state = {
@@ -33,6 +34,7 @@
   };
 
   var el = {};
+  var rewardState = { shown: false, disabled: false, busy: false, retentionDone: false };
 
   function $(id) { return document.getElementById(id); }
 
@@ -507,6 +509,7 @@
         el.save.disabled = false;
         el.post.disabled = false;
         el.status.textContent = state.photos.length ? '海报已生成，可以保存或发笔记' : '空白模板已生成，先加照片更好看';
+        if (state.photos.length) maybeShowReward();
       } catch (err) {
         el.status.textContent = '生成失败：' + (err && err.message ? err.message : '未知错误');
       }
@@ -626,6 +629,52 @@
     }).catch(function () { return false; });
   }
 
+  // ---------- 赞赏（平台内测能力，入口只在确认可用后展示） ----------
+  function maybeShowReward() {
+    if (rewardState.shown || rewardState.disabled || !el.reward) return;
+    if (!window.xhs) return; // 浏览器演示环境：不展示，也不禁用，等真客户端再判断
+    getMiniTool(MIN_CLIENT_REWARD, ['rewardAuthor']).then(function (mt) {
+      if (!mt) { rewardState.disabled = true; return; }
+      rewardState.shown = true;
+      el.reward.hidden = false;
+    });
+  }
+
+  function enableCloseRetention() {
+    if (rewardState.retentionDone) return;
+    rewardState.retentionDone = true;
+    getMiniTool(MIN_CLIENT_REWARD, ['setCloseRetentionEnabled']).then(function (mt) {
+      if (!mt) return;
+      return mt.setCloseRetentionEnabled({ enabled: true });
+    }).catch(function () {
+      // 赞赏挽留只是机会点，失败不影响核心功能
+    });
+  }
+
+  function onReward() {
+    if (rewardState.busy || !window.xhs) return;
+    rewardState.busy = true;
+    getMiniTool(MIN_CLIENT_REWARD, ['rewardAuthor']).then(function (mt) {
+      if (!mt) {
+        rewardState.disabled = true;
+        el.reward.hidden = true;
+        toast('当前环境暂不支持赞赏');
+        return null;
+      }
+      return mt.rewardAuthor().then(function () {
+        toast('谢谢支持 ♥');
+        enableCloseRetention();
+      }).catch(function () {
+        // 方法存在不代表已开通：失败即隐藏入口，避免反复打扰
+        rewardState.disabled = true;
+        el.reward.hidden = true;
+        toast('当前小工具暂未开通赞赏');
+      });
+    }).catch(function () {}).then(function () {
+      rewardState.busy = false;
+    });
+  }
+
   // ---------- 版式切换 ----------
   function setMode(mode, silent) {
     state.mode = mode === 'grid' ? 'grid' : 'season';
@@ -690,7 +739,7 @@
       title: $('title'), mood: $('mood'), generate: $('generate'),
       preview: $('preview'), previewWrap: $('previewWrap'),
       save: $('save'), post: $('post'), status: $('status'), toast: $('toast'),
-      modeSeason: $('modeSeason'), modeGrid: $('modeGrid'), modeHint: $('modeHint')
+      modeSeason: $('modeSeason'), modeGrid: $('modeGrid'), modeHint: $('modeHint'), reward: $('reward')
     };
     if (!el.file || !el.generate) return;
 
@@ -712,6 +761,7 @@
     if (el.modeGrid) el.modeGrid.addEventListener('click', function () { setMode('grid'); });
     el.save.addEventListener('click', savePoster);
     el.post.addEventListener('click', postNote);
+    if (el.reward) el.reward.addEventListener('click', onReward);
 
     el.save.disabled = true;
     el.post.disabled = true;

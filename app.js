@@ -381,7 +381,7 @@
     var statsText = stats.count === 0
       ? '还没有照片 · 选几张，四季会自动归位'
       : stats.count + ' 张照片 · 覆盖 ' + stats.monthsCovered + ' 个月' +
-        (stats.busiestMonth ? ' · 最常在 ' + stats.busiestMonth + ' 月（' + stats.busiestCount + ' 张）' : '');
+        (stats.busiestMonth && stats.busiestCount > 1 ? ' · 最常在 ' + stats.busiestMonth + ' 月（' + stats.busiestCount + ' 张）' : '');
     ctx.fillStyle = COLORS.ink;
     setFont(ctx, 24, 600);
     ctx.fillText(statsText, C.POSTER.padX, C.POSTER.statsY);
@@ -498,7 +498,7 @@
       ? '还没有照片 · 选几张，自动挑 9 张铺满'
       : stats.count + ' 张照片 · 铺 ' + picked.length + ' 格' +
         (stats.count > 9 ? '（从 ' + stats.count + ' 张里挑）' : '') +
-        ' · 最常在 ' + (stats.busiestMonth || '-') + ' 月';
+        (stats.busiestMonth && stats.busiestCount > 1 ? ' · 最常在 ' + stats.busiestMonth + ' 月' : '');
     ctx.fillStyle = COLORS.ink;
     setFont(ctx, 22, 600);
     ctx.fillText(statsText, C.POSTER.padX, C.GRID.statsY);

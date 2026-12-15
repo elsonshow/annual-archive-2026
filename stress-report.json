@@ -1,0 +1,36 @@
+{
+  "at": "2026-12-15T16:12:35.975Z",
+  "value": {
+    "count": "12 / 12",
+    "thumbs": [
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/"
+    ],
+    "blobImgs": 0,
+    "seasonReady": true,
+    "seasonSize": [
+      1080,
+      1440
+    ],
+    "seasonStatus": "海报已生成，可以保存或发笔记",
+    "after13Count": "12 / 12",
+    "after13Toast": "最多 12 张照片",
+    "gridReady": true,
+    "gridSize": [
+      1080,
+      1440
+    ],
+    "gridStatus": "海报已生成，可以保存或发笔记"
+  },
+  "errors": []
+}

@@ -29,7 +29,7 @@
     <p class="empty-hint" id="emptyHint">照片只在本机读取，不会上传任何地方。点照片左上角的“春/夏/秋/冬”可手动调整季节。</p>
   </section>
 
-  <section class="card">
+  <section class="card" id="textCard">
     <div class="field">
       <label for="title">标题（最多 20 字）</label>
       <input id="title" type="text" maxlength="20" value="我的 2026" autocomplete="off" placeholder="写一句这是哪一年">
@@ -37,6 +37,25 @@
     <div class="field">
       <label for="mood">一句心情（可留空）</label>
       <input id="mood" type="text" maxlength="60" autocomplete="off" placeholder="例如：把普通的日子存下来">
+    </div>
+  </section>
+
+  <section class="card" id="certCard" hidden>
+    <div class="field">
+      <label for="certName">名字（最多 16 字）</label>
+      <input id="certName" type="text" maxlength="16" value="我" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="award0">成就 1</label>
+      <input id="award0" type="text" maxlength="28" autocomplete="off" placeholder="例如：第一次把一件事做满一年">
+    </div>
+    <div class="field">
+      <label for="award1">成就 2</label>
+      <input id="award1" type="text" maxlength="28" autocomplete="off" placeholder="例如：学会了一个一直害怕的技能">
+    </div>
+    <div class="field">
+      <label for="award2">成就 3</label>
+      <input id="award2" type="text" maxlength="28" autocomplete="off" placeholder="例如：把普通的日子过成了记忆">
     </div>
   </section>
 
@@ -48,6 +67,7 @@
     <div class="seg" role="group" aria-label="版式">
       <button class="seg-btn active" id="modeSeason" type="button" aria-pressed="true">四季档</button>
       <button class="seg-btn" id="modeGrid" type="button" aria-pressed="false">九宫格</button>
+      <button class="seg-btn" id="modeCert" type="button" aria-pressed="false">年度奖状</button>
     </div>
     <p class="seg-hint" id="modeHint">四季档：按拍摄月份自动归到春 / 夏 / 秋 / 冬</p>
     <div class="preview-wrap" id="previewWrap">

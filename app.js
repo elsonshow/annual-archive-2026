@@ -24,6 +24,7 @@
   var STORAGE_KEY = 'annual2026.config.v1';
 
   var state = {
+    mode: 'season',
     photos: [],
     title: '我的 2026',
     mood: '',
@@ -376,6 +377,122 @@
     return canvas;
   }
 
+  function renderGridPoster() {
+    var W = C.GRID.width;
+    var H = C.GRID.height;
+    var canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = COLORS.paper;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(30,26,21,0.045)';
+    for (var gy = 48; gy < H - 44; gy += 54) {
+      for (var gx = 48; gx < W - 44; gx += 54) {
+        ctx.beginPath();
+        ctx.arc(gx, gy, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.strokeStyle = COLORS.line;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, 28, W - 56, H - 56);
+
+    ctx.fillStyle = COLORS.muted;
+    setFont(ctx, 21, 600);
+    letterSpacingText(ctx, 'NINE MOMENTS', C.POSTER.padX, C.POSTER.labelY, 6);
+    setFont(ctx, 19, 400);
+    ctx.textAlign = 'right';
+    ctx.fillText('四季存档 · 2026', W - C.POSTER.padX, C.POSTER.labelY);
+    ctx.textAlign = 'left';
+
+    ctx.fillStyle = COLORS.ink;
+    setFont(ctx, 96, 700);
+    ctx.fillText('2026', C.POSTER.padX - 4, 196);
+    ctx.fillStyle = COLORS.accent;
+    ctx.fillRect(C.POSTER.padX, 208, 80, 7);
+
+    var title = (state.title || '').trim() || '我的 2026';
+    ctx.fillStyle = COLORS.ink;
+    setFont(ctx, 40, 700);
+    var maxW = W - C.POSTER.padX * 2;
+    var titleLines = C.wrapByMeasure(title, maxW, function (s) { return measureIn(ctx, s); }, 1);
+    var titleLine = titleLines.length ? titleLines[0] : title;
+    if (measureIn(ctx, title) > maxW && titleLine.length) {
+      titleLine = titleLine.slice(0, Math.max(1, titleLine.length - 1)) + '…';
+    }
+    ctx.fillText(titleLine, C.POSTER.padX, 262);
+
+    var mood = (state.mood || '').trim();
+    if (mood) {
+      ctx.fillStyle = COLORS.muted;
+      setFont(ctx, 24, 400);
+      var lines = C.wrapByMeasure(mood, maxW, function (s) { return measureIn(ctx, s); }, 2);
+      for (var li = 0; li < lines.length; li++) {
+        ctx.fillText(lines[li], C.POSTER.padX, 300 + li * 30);
+      }
+    }
+
+    var picked = C.pickGridPhotos(state.photos, 9);
+    var layout = C.gridLayout(picked.length);
+    for (var i = 0; i < layout.cells.length; i++) {
+      var cell = layout.cells[i];
+      var photo = cell.filled ? picked[i] : null;
+      if (photo && photo.source) {
+        ctx.save();
+        roundRect(ctx, cell.x, cell.y, cell.w, cell.h, 14);
+        ctx.clip();
+        drawCover(ctx, photo.source, cell.x, cell.y, cell.w, cell.h);
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(30,26,21,0.10)';
+        ctx.lineWidth = 1;
+        roundRect(ctx, cell.x + 0.5, cell.y + 0.5, cell.w - 1, cell.h - 1, 14);
+        ctx.stroke();
+
+        var label = photo.month + ' 月';
+        setFont(ctx, 15, 600);
+        var pillW = Math.max(56, measureIn(ctx, label) + 22);
+        ctx.fillStyle = 'rgba(30,26,21,0.62)';
+        roundRect(ctx, cell.x + 12, cell.y + cell.h - 40, pillW, 28, 8);
+        ctx.fill();
+        ctx.fillStyle = COLORS.white;
+        ctx.fillText(label, cell.x + 23, cell.y + cell.h - 20);
+      } else {
+        ctx.save();
+        ctx.setLineDash([8, 7]);
+        ctx.strokeStyle = COLORS.line;
+        ctx.lineWidth = 2;
+        roundRect(ctx, cell.x + 1, cell.y + 1, cell.w - 2, cell.h - 2, 14);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = COLORS.muted;
+        setFont(ctx, 18, 400);
+        ctx.textAlign = 'center';
+        ctx.fillText('留白', cell.x + cell.w / 2, cell.y + cell.h / 2 + 6);
+        ctx.textAlign = 'left';
+        ctx.restore();
+      }
+    }
+
+    var stats = C.buildStats(state.photos);
+    var statsText = stats.count === 0
+      ? '还没有照片 · 选几张，自动挑 9 张铺满'
+      : stats.count + ' 张照片 · 铺 ' + picked.length + ' 格' +
+        (stats.count > 9 ? '（从 ' + stats.count + ' 张里挑）' : '') +
+        ' · 最常在 ' + (stats.busiestMonth || '-') + ' 月';
+    ctx.fillStyle = COLORS.ink;
+    setFont(ctx, 22, 600);
+    ctx.fillText(statsText, C.POSTER.padX, C.GRID.statsY);
+    ctx.fillStyle = COLORS.muted;
+    setFont(ctx, 16, 400);
+    ctx.textAlign = 'right';
+    ctx.fillText('四季存档 2026 · 照片不上传', W - C.POSTER.padX, C.GRID.statsY);
+    ctx.textAlign = 'left';
+
+    return canvas;
+  }
+
   function generate() {
     if (state.busy) return;
     state.busy = true;
@@ -383,7 +500,7 @@
     el.status.textContent = '正在排版…';
     window.setTimeout(function () {
       try {
-        var canvas = renderPoster();
+        var canvas = state.mode === 'grid' ? renderGridPoster() : renderPoster();
         state.posterUrl = canvas.toDataURL('image/png');
         el.preview.src = state.posterUrl;
         el.previewWrap.classList.add('ready');
@@ -447,8 +564,13 @@
     var lines = [];
     lines.push(title);
     if (mood) lines.push(mood);
-    lines.push('把 2026 的照片摊开，四季自己归位。');
-    lines.push('#年度存档小工具大赏 #存档我的春夏秋冬 #2026年度回忆');
+    if (state.mode === 'grid') {
+      lines.push('从一年的照片里挑 9 张，铺成一张年度九宫格。');
+      lines.push('#年度存档小工具大赏 #我的年度瞬间 #2026年度回忆');
+    } else {
+      lines.push('把 2026 的照片摊开，四季自己归位。');
+      lines.push('#年度存档小工具大赏 #存档我的春夏秋冬 #2026年度回忆');
+    }
     return lines.join('\n').slice(0, 1000);
   }
 
@@ -488,6 +610,7 @@
       if (!cfg) return;
       if (typeof cfg.title === 'string' && cfg.title.trim()) { state.title = cfg.title; el.title.value = cfg.title; }
       if (typeof cfg.mood === 'string') { state.mood = cfg.mood; el.mood.value = cfg.mood; }
+      if (cfg.mode === 'grid' || cfg.mode === 'season') setMode(cfg.mode, true);
     }).catch(function () {
       // 读取失败不代表没有历史数据：保留当前状态，不覆盖、不改读浏览器存储
     });
@@ -496,11 +619,31 @@
   function saveConfig() {
     getMiniTool(MIN_CLIENT_STORAGE, ['setStorage']).then(function (mt) {
       if (!mt) return false;
-      var data = JSON.stringify({ title: state.title, mood: state.mood });
+      var data = JSON.stringify({ title: state.title, mood: state.mood, mode: state.mode });
       return mt.setStorage({ key: STORAGE_KEY, data: data }).then(function (res) {
         return !!res && res.errMsg === 'setStorage:ok';
       });
     }).catch(function () { return false; });
+  }
+
+  // ---------- 版式切换 ----------
+  function setMode(mode, silent) {
+    state.mode = mode === 'grid' ? 'grid' : 'season';
+    if (el.modeSeason && el.modeGrid) {
+      el.modeSeason.classList.toggle('active', state.mode === 'season');
+      el.modeGrid.classList.toggle('active', state.mode === 'grid');
+      el.modeSeason.setAttribute('aria-pressed', state.mode === 'season' ? 'true' : 'false');
+      el.modeGrid.setAttribute('aria-pressed', state.mode === 'grid' ? 'true' : 'false');
+    }
+    if (el.modeHint) {
+      el.modeHint.textContent = state.mode === 'grid'
+        ? '九宫格：从照片里自动挑 9 张，按月份顺序铺满'
+        : '四季档：按拍摄月份自动归到春 / 夏 / 秋 / 冬';
+    }
+    if (!silent) {
+      resetPoster();
+      saveConfig();
+    }
   }
 
   // ---------- 渲染 ----------
@@ -546,7 +689,8 @@
       pick: $('pick'), file: $('file'), strip: $('strip'), count: $('count'),
       title: $('title'), mood: $('mood'), generate: $('generate'),
       preview: $('preview'), previewWrap: $('previewWrap'),
-      save: $('save'), post: $('post'), status: $('status'), toast: $('toast')
+      save: $('save'), post: $('post'), status: $('status'), toast: $('toast'),
+      modeSeason: $('modeSeason'), modeGrid: $('modeGrid'), modeHint: $('modeHint')
     };
     if (!el.file || !el.generate) return;
 
@@ -564,11 +708,14 @@
       if (state.posterUrl) resetPoster();
     });
     el.generate.addEventListener('click', generate);
+    if (el.modeSeason) el.modeSeason.addEventListener('click', function () { setMode('season'); });
+    if (el.modeGrid) el.modeGrid.addEventListener('click', function () { setMode('grid'); });
     el.save.addEventListener('click', savePoster);
     el.post.addEventListener('click', postNote);
 
     el.save.disabled = true;
     el.post.disabled = true;
+    setMode(state.mode, true);
     renderPhotos();
     loadConfig();
     saveConfig();

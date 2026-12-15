@@ -144,13 +144,14 @@
     var total = files.length;
     var added = [];
     var failed = 0;
+    var heicFails = 0;
     if (el.count) el.count.textContent = '处理中 0 / ' + total;
 
     // 串行处理：一次只解码一张原图，避免 12 张 12MP 同时解码把手机内存打爆
     var chain = Promise.resolve();
     files.forEach(function (file, index) {
       chain = chain.then(function () {
-        return loadOne(file, index).then(function (photo) {
+        return loadOne(file, index, function (isHeic) { if (isHeic) heicFails++; }).then(function (photo) {
           if (photo) added.push(photo); else failed++;
           if (el.count) el.count.textContent = '处理中 ' + (index + 1) + ' / ' + total;
         });
@@ -162,9 +163,9 @@
       renderPhotos();
       if (added.length) {
         resetPoster();
-        toast('已加入 ' + added.length + ' 张' + (failed ? '，' + failed + ' 张无法读取' : ''));
+        toast('已加入 ' + added.length + ' 张' + (failed ? '，' + failed + ' 张无法读取' + (heicFails ? '（HEIC 请先转 JPG）' : '') : ''));
       } else {
-        toast('照片读取失败，请换一张试试');
+        toast(heicFails ? '这是 HEIC 照片，当前环境解不了；请在相册里转成 JPG 再试' : '照片读取失败，请换一张试试');
       }
     }).catch(function () {
       toast('照片处理出错，请重试');
@@ -195,7 +196,11 @@
     return c;
   }
 
-  function loadOne(file, index) {
+  function looksHeic(file) {
+    return /\.(heic|heif)$/i.test(file.name || '') || /^image\/(heic|heif)$/i.test(file.type || '');
+  }
+
+  function loadOne(file, index, onFail) {
     var isJpeg = /\.jpe?g$/i.test(file.name || '') || file.type === 'image/jpeg';
     var bufferJob = isJpeg ? arrayBufferOf(file) : Promise.resolve(null);
     return bufferJob.then(function (buffer) {
@@ -228,6 +233,7 @@
         };
       }).catch(function () {
         URL.revokeObjectURL(url);
+        if (onFail) onFail(looksHeic(file));
         return null;
       });
     });

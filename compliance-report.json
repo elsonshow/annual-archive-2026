@@ -1,16 +1,16 @@
 {
   "summary": {
-    "scannedAt": "2026-12-15T16:21:18.577Z",
+    "scannedAt": "2026-12-15T16:40:30.087Z",
     "files": [
       "index.html",
       "app.js",
       "core.js",
       "style.css"
     ],
-    "totalBytes": 57499,
+    "totalBytes": 58003,
     "checks": 55,
     "failed": 0,
-    "sha256": "526e731983a4b1df7b6849aae4ab5123c9c3a5e549154a24ad10f75aa8d7f94e"
+    "sha256": "1ad0601ca6156dac61cea14c815cabdc941ce3ca73120db9615ccbcf3bdb75b0"
   },
   "results": [
     {
@@ -181,7 +181,7 @@
     {
       "name": "app.js size budget (entry ≤ 300KiB)",
       "ok": true,
-      "detail": "36183 B"
+      "detail": "36687 B"
     },
     {
       "name": "core.js no fetch(",
@@ -281,7 +281,7 @@
     {
       "name": "package total ≤ 10 MiB",
       "ok": true,
-      "detail": "57499 B"
+      "detail": "58003 B"
     },
     {
       "name": "no source maps or configs in package",

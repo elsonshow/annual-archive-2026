@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-15T14:32:49.701Z",
+  "at": "2026-12-15T14:44:58.703Z",
   "page": "file:///D:/code/makemoney/products/xhs-annual-2026/index.html",
   "value": {
     "steps": [
@@ -35,6 +35,13 @@
         "saveToast": "当前不在小红书内，已按图片下载",
         "postToast": "发笔记需在小红书 App 内打开本工具",
         "hasXhs": false
+      },
+      {
+        "step": "grid-mode",
+        "hint": "九宫格：从照片里自动挑 9 张，按月份顺序铺满",
+        "w": 1080,
+        "h": 1440,
+        "ready": true
       }
     ],
     "countText": "7 / 12",
@@ -68,7 +75,16 @@
     "regenReady": true,
     "saveToast": "当前不在小红书内，已按图片下载",
     "postToast": "发笔记需在小红书 App 内打开本工具",
-    "hasXhs": false
+    "hasXhs": false,
+    "gridHint": "九宫格：从照片里自动挑 9 张，按月份顺序铺满",
+    "gridPressed": "true",
+    "seasonPressed": "false",
+    "resetOnModeSwitch": true,
+    "gridReady": true,
+    "gridW": 1080,
+    "gridH": 1440,
+    "gridStatus": "海报已生成，可以保存或发笔记",
+    "backToSeason": "true"
   },
   "exception": null,
   "browserErrors": []

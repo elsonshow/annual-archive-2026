@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>四季存档 · 2026</title>
+<meta name="description" content="选几张 2026 的照片，自动按春夏秋冬归位，生成一张能保存、能发笔记的年度存档海报。照片只在本机处理。">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main class="shell">
+  <header>
+    <p class="kicker"><i></i>Annual Archive 2026</p>
+    <h1>把 2026 的照片<br>摊开成<em>四季</em>。</h1>
+    <p class="sub">选几张照片，按月份自动归到春 / 夏 / 秋 / 冬，生成一张 3:4 年度存档海报。</p>
+  </header>
+
+  <section class="card">
+    <div class="row">
+      <h2>照片</h2>
+      <span class="count" id="count">还没选照片</span>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="pick" type="button">选照片</button>
+      <input id="file" type="file" accept="image/*" multiple hidden>
+      <button class="btn ghost" id="generate" type="button">生成海报</button>
+    </div>
+    <ul class="strip" id="strip"></ul>
+    <p class="empty-hint" id="emptyHint">照片只在本机读取，不会上传任何地方。点照片左上角的“春/夏/秋/冬”可手动调整季节。</p>
+  </section>
+
+  <section class="card">
+    <div class="field">
+      <label for="title">标题（最多 20 字）</label>
+      <input id="title" type="text" maxlength="20" value="我的 2026" autocomplete="off" placeholder="写一句这是哪一年">
+    </div>
+    <div class="field">
+      <label for="mood">一句心情（可留空）</label>
+      <input id="mood" type="text" maxlength="60" autocomplete="off" placeholder="例如：把普通的日子存下来">
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <h2>预览</h2>
+      <span class="count">1080 × 1440</span>
+    </div>
+    <div class="preview-wrap" id="previewWrap">
+      <p class="ph">生成后会在这里出现 3:4 海报<br>可以直接保存到相册，或一键发笔记</p>
+      <img id="preview" alt="年度存档海报预览">
+    </div>
+    <div class="actions">
+      <button class="btn accent" id="save" type="button">保存到相册</button>
+      <button class="btn" id="post" type="button">发笔记</button>
+    </div>
+    <p class="status" id="status"></p>
+  </section>
+
+  <footer>
+    <p><b>四季存档 2026</b> · 离线小工具</p>
+    <p>照片只在本机处理，不会上传、不会联网。发笔记时会带上 #年度存档小工具大赏 与方向话题。</p>
+  </footer>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="./core.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

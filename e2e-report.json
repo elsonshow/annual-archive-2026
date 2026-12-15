@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-15T14:44:58.703Z",
+  "at": "2026-12-15T14:56:14.604Z",
   "page": "file:///D:/code/makemoney/products/xhs-annual-2026/index.html",
   "value": {
     "steps": [
@@ -42,6 +42,13 @@
         "w": 1080,
         "h": 1440,
         "ready": true
+      },
+      {
+        "step": "platform-mock",
+        "saved": "tmp://poster.png",
+        "pageType": "photo_publish",
+        "reward": true,
+        "retention": true
       }
     ],
     "countText": "7 / 12",
@@ -84,7 +91,21 @@
     "gridW": 1080,
     "gridH": 1440,
     "gridStatus": "海报已生成，可以保存或发笔记",
-    "backToSeason": "true"
+    "backToSeason": "true",
+    "rewardHidden": false,
+    "rewardHtml": "<button class=\"tip\" id=\"reward\" type=\"button\">♡ 如果它帮到了你</button>",
+    "xhsRewardType": "function",
+    "xhsSaveToast": "已保存到相册",
+    "savedPath": "tmp://poster.png",
+    "writePrefix": "data:image/png;base64,iVBORw0K",
+    "xhsPostToast": "已打开发布页，记得带上话题",
+    "postedPageType": "photo_publish",
+    "postedImageUrl": "tmp://poster.png",
+    "postedContent": "把普通的日子存下来\n今年跑了很多步，也发了很多呆。\n把 2026 的照片摊开，四季自己归位。\n#年度存档小工具大赏 #存档我的春夏秋冬 #2026年度回忆",
+    "postedTitle": "把普通的日子存下来",
+    "rewardCalled": true,
+    "retentionEnabled": true,
+    "rewardToast": "谢谢支持 ♥"
   },
   "exception": null,
   "browserErrors": []

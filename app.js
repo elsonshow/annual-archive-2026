@@ -26,6 +26,7 @@
 
   var state = {
     mode: 'season',
+    cert: { name: '我', awards: ['', '', ''] },
     photos: [],
     title: '我的 2026',
     mood: '',
@@ -511,6 +512,136 @@
     return canvas;
   }
 
+  // ---------- 奖状版式 ----------
+  function centerSpaced(ctx, text, y, spacing) {
+    var total = 0;
+    for (var i = 0; i < text.length; i++) total += measureIn(ctx, text.charAt(i)) + (i ? spacing : 0);
+    var x = (C.CERT.width - total) / 2;
+    for (var k = 0; k < text.length; k++) {
+      ctx.fillText(text.charAt(k), x, y);
+      x += measureIn(ctx, text.charAt(k)) + spacing;
+    }
+  }
+
+  function fitLine(ctx, text, maxWidth) {
+    if (measureIn(ctx, text) <= maxWidth) return text;
+    var out = text;
+    while (out.length && measureIn(ctx, out + '…') > maxWidth) out = out.slice(0, out.length - 1);
+    return out + '…';
+  }
+
+  function renderCertPoster() {
+    var W = C.CERT.width;
+    var H = C.CERT.height;
+    var canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = COLORS.paper;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(30,26,21,0.045)';
+    for (var gy = 48; gy < H - 44; gy += 54) {
+      for (var gx = 48; gx < W - 44; gx += 54) {
+        ctx.beginPath(); ctx.arc(gx, gy, 1.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    // 双线边框（外粗内细）
+    ctx.strokeStyle = COLORS.ink;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(C.CERT.frameOuter, C.CERT.frameOuter, W - C.CERT.frameOuter * 2, H - C.CERT.frameOuter * 2);
+    ctx.strokeStyle = COLORS.line;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(C.CERT.frameInner, C.CERT.frameInner, W - C.CERT.frameInner * 2, H - C.CERT.frameInner * 2);
+
+    // 背景水印：巨大的 2026，填补中段空白（透明度很低）
+    ctx.save();
+    ctx.globalAlpha = 0.045;
+    ctx.fillStyle = COLORS.ink;
+    ctx.textAlign = 'center';
+    setFont(ctx, 420, 700);
+    ctx.fillText('2026', W / 2, 1010);
+    ctx.restore();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = COLORS.muted;
+    setFont(ctx, 21, 600);
+    centerSpaced(ctx, 'ANNUAL AWARD', C.CERT.labelY, 7);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = COLORS.ink;
+    setFont(ctx, 82, 700);
+    ctx.fillText('年度奖状', W / 2, C.CERT.titleY);
+    ctx.fillStyle = COLORS.accent;
+    ctx.fillRect(W / 2 - 60, C.CERT.titleY + 26, 120, 7);
+
+    ctx.fillStyle = COLORS.muted;
+    setFont(ctx, 24, 400);
+    ctx.fillText('授予', W / 2, C.CERT.grantY);
+
+    var name = (state.cert.name || '').trim() || '我';
+    name = fitLine(ctx, name.slice(0, 16), 700);
+    ctx.fillStyle = COLORS.ink;
+    setFont(ctx, 66, 700);
+    ctx.fillText(name, W / 2, C.CERT.nameY);
+
+    ctx.strokeStyle = COLORS.line;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 210, C.CERT.ruleY);
+    ctx.lineTo(W / 2 + 210, C.CERT.ruleY);
+    ctx.stroke();
+
+    var awards = state.cert.awards || [];
+    var hasAward = false;
+    for (var i = 0; i < C.CERT.achMax; i++) {
+      var text = (awards[i] || '').trim();
+      if (!text) continue;
+      hasAward = true;
+      ctx.fillStyle = COLORS.ink;
+      setFont(ctx, 30, 500);
+      var line = fitLine(ctx, text.slice(0, 28), 820);
+      ctx.fillText('· ' + line + ' ·', W / 2, C.CERT.achTop + i * C.CERT.achLineH);
+    }
+    if (!hasAward) {
+      ctx.fillStyle = COLORS.muted;
+      setFont(ctx, 26, 400);
+      ctx.fillText('写下今年最想被记住的三件事', W / 2, C.CERT.achTop + 10);
+    }
+
+    ctx.fillStyle = COLORS.muted;
+    setFont(ctx, 24, 400);
+    ctx.fillText('2026 年 12 月', W / 2, C.CERT.dateY);
+
+    // 印章
+    var sx = C.CERT.sealX;
+    var sy = C.CERT.sealY;
+    var r = C.CERT.sealR;
+    ctx.save();
+    ctx.strokeStyle = COLORS.accent;
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(sx, sy, r - 8, 0, Math.PI * 2); ctx.stroke();
+    ctx.translate(sx, sy);
+    ctx.rotate(-0.18);
+    ctx.fillStyle = COLORS.accent;
+    setFont(ctx, 20, 700);
+    ctx.fillText('四季存档', 0, -6);
+    setFont(ctx, 22, 700);
+    ctx.fillText('2026', 0, 26);
+    ctx.restore();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = COLORS.muted;
+    setFont(ctx, 18, 400);
+    ctx.fillText('本机生成 · 不上传', C.CERT.frameInner + 12, C.CERT.footerY);
+    ctx.textAlign = 'right';
+    ctx.fillText('四季存档 2026', W - C.CERT.frameInner - 12, C.CERT.footerY);
+    ctx.textAlign = 'left';
+    return canvas;
+  }
+
   function generate() {
     if (state.busy) return;
     state.busy = true;
@@ -518,7 +649,7 @@
     el.status.textContent = '正在排版…';
     window.setTimeout(function () {
       try {
-        var canvas = state.mode === 'grid' ? renderGridPoster() : renderPoster();
+        var canvas = state.mode === 'grid' ? renderGridPoster() : (state.mode === 'cert' ? renderCertPoster() : renderPoster());
         state.posterUrl = canvas.toDataURL('image/png');
         el.preview.src = state.posterUrl;
         el.previewWrap.classList.add('ready');
@@ -583,7 +714,10 @@
     var lines = [];
     lines.push(title);
     if (mood) lines.push(mood);
-    if (state.mode === 'grid') {
+    if (state.mode === 'cert') {
+      lines.push('给自己发一张 2026 年度奖状：名字和三件小事，都值得被记住。');
+      lines.push('#年度存档小工具大赏 #2026值得奖奖 #2026年度回忆');
+    } else if (state.mode === 'grid') {
       lines.push('从一年的照片里挑 9 张，铺成一张年度九宫格。');
       lines.push('#年度存档小工具大赏 #我的年度瞬间 #2026年度回忆');
     } else {
@@ -629,7 +763,12 @@
       if (!cfg) return;
       if (typeof cfg.title === 'string' && cfg.title.trim()) { state.title = cfg.title; el.title.value = cfg.title; }
       if (typeof cfg.mood === 'string') { state.mood = cfg.mood; el.mood.value = cfg.mood; }
-      if (cfg.mode === 'grid' || cfg.mode === 'season') setMode(cfg.mode, true);
+      if (cfg.cert && typeof cfg.cert === 'object') {
+        state.cert = { name: String(cfg.cert.name || '我').slice(0, 16), awards: [0, 1, 2].map(function (i) { return String((cfg.cert.awards || [])[i] || '').slice(0, 28); }) };
+        if (el.certName) el.certName.value = state.cert.name;
+        for (var ai = 0; ai < 3; ai++) { if (el.awards && el.awards[ai]) el.awards[ai].value = state.cert.awards[ai]; }
+      }
+      if (cfg.mode === 'grid' || cfg.mode === 'season' || cfg.mode === 'cert') setMode(cfg.mode, true);
     }).catch(function () {
       // 读取失败不代表没有历史数据：保留当前状态，不覆盖、不改读浏览器存储
     });
@@ -638,7 +777,7 @@
   function saveConfig() {
     getMiniTool(MIN_CLIENT_STORAGE, ['setStorage']).then(function (mt) {
       if (!mt) return false;
-      var data = JSON.stringify({ title: state.title, mood: state.mood, mode: state.mode });
+      var data = JSON.stringify({ title: state.title, mood: state.mood, mode: state.mode, cert: state.cert });
       return mt.setStorage({ key: STORAGE_KEY, data: data }).then(function (res) {
         return !!res && res.errMsg === 'setStorage:ok';
       });
@@ -693,18 +832,23 @@
 
   // ---------- 版式切换 ----------
   function setMode(mode, silent) {
-    state.mode = mode === 'grid' ? 'grid' : 'season';
-    if (el.modeSeason && el.modeGrid) {
-      el.modeSeason.classList.toggle('active', state.mode === 'season');
-      el.modeGrid.classList.toggle('active', state.mode === 'grid');
-      el.modeSeason.setAttribute('aria-pressed', state.mode === 'season' ? 'true' : 'false');
-      el.modeGrid.setAttribute('aria-pressed', state.mode === 'grid' ? 'true' : 'false');
-    }
+    state.mode = mode === 'grid' ? 'grid' : (mode === 'cert' ? 'cert' : 'season');
+    var btns = [['season', el.modeSeason], ['grid', el.modeGrid], ['cert', el.modeCert]];
+    btns.forEach(function (pair) {
+      if (!pair[1]) return;
+      var on = state.mode === pair[0];
+      pair[1].classList.toggle('active', on);
+      pair[1].setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
     if (el.modeHint) {
       el.modeHint.textContent = state.mode === 'grid'
         ? '九宫格：从照片里自动挑 9 张，按月份顺序铺满'
-        : '四季档：按拍摄月份自动归到春 / 夏 / 秋 / 冬';
+        : (state.mode === 'cert'
+          ? '年度奖状：写下名字与三件成就，生成一张给自己的奖状'
+          : '四季档：按拍摄月份自动归到春 / 夏 / 秋 / 冬');
     }
+    if (el.certCard) el.certCard.hidden = state.mode !== 'cert';
+    if (el.textCard) el.textCard.hidden = state.mode === 'cert';
     if (!silent) {
       resetPoster();
       saveConfig();
@@ -755,7 +899,9 @@
       title: $('title'), mood: $('mood'), generate: $('generate'),
       preview: $('preview'), previewWrap: $('previewWrap'),
       save: $('save'), post: $('post'), status: $('status'), toast: $('toast'),
-      modeSeason: $('modeSeason'), modeGrid: $('modeGrid'), modeHint: $('modeHint'), reward: $('reward')
+      modeSeason: $('modeSeason'), modeGrid: $('modeGrid'), modeCert: $('modeCert'), modeHint: $('modeHint'), reward: $('reward'),
+      certCard: $('certCard'), textCard: $('textCard'), certName: $('certName'),
+      awards: [$('award0'), $('award1'), $('award2')]
     };
     if (!el.file || !el.generate) return;
 
@@ -775,6 +921,18 @@
     el.generate.addEventListener('click', generate);
     if (el.modeSeason) el.modeSeason.addEventListener('click', function () { setMode('season'); });
     if (el.modeGrid) el.modeGrid.addEventListener('click', function () { setMode('grid'); });
+    if (el.modeCert) el.modeCert.addEventListener('click', function () { setMode('cert'); });
+    if (el.certName) el.certName.addEventListener('input', function () {
+      state.cert.name = el.certName.value.slice(0, 16);
+      if (state.posterUrl) resetPoster();
+    });
+    (el.awards || []).forEach(function (input, i) {
+      if (!input) return;
+      input.addEventListener('input', function () {
+        state.cert.awards[i] = input.value.slice(0, 28);
+        if (state.posterUrl) resetPoster();
+      });
+    });
     el.save.addEventListener('click', savePoster);
     el.post.addEventListener('click', postNote);
     if (el.reward) el.reward.addEventListener('click', onReward);

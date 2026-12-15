@@ -15,11 +15,13 @@
 
 ## 1. 上传小工具（5 分钟）
 
-1. 打开小红书小工具上传页（开发文档站 `miniapp-sandbox.xiaohongshu.com` 或 App 内「我的应用」入口）。
+1. 进入小红书小工具上传入口：**App 内「我的应用 / 创服平台」→ 小工具上传**（可在 App 里搜「小工具上传」）。
+   - 说明：文档站只发布规范，**上传页需要登录态**；本机实测 `miniapp-sandbox.xiaohongshu.com/minitool/upload`、`/minitool/apply`、`/minitool` 均返回 **404**，所以不要在浏览器里找这些地址。
 2. 第一步「调整为符合小红书规范的代码格式」：页面会给一段**完整改写口令**。把口令交给 AI 助手时，附上本仓库的 4 个文件；如果它改动代码，**改完必须重跑** `node tools/static-scan.mjs .`，55 项仍全 PASS 才继续。
    - 也可以直接用本仓库已验好的 `annual-2026-minitool.zip`（根目录 `index.html`，4 个文件，13 KB）。
 3. 第二步上传 `annual-2026-minitool.zip`。
 4. 扫码真机预览，逐项点：选照片 → 生成 → 保存到相册 → 发笔记（发布页能打开即可，别真发）。
+   - 可选预检：官方 CLI `@skillbuilder/minitool-cli` 当前 **v0.2.2** 只提供 `docs / setup / skill`，**没有 `upload` 或 `--dry-run`**（h5-zip 文档里提到的 redminitool upload 尚未发布）。所以 ZIP 预检以仓库自带脚本为准：`node tools/static-scan.mjs .`（55 项）+ `zip-report.json`（结构/体积/SHA256）。
 5. 填提审信息（见第 2 节），送审。
 
 **验收**：真机上「保存到相册」弹权限并成功；「发笔记」能唤起发布页且正文带话题；无白屏、无闪退。

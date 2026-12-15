@@ -1,0 +1,15 @@
+{
+  "at": "2026-12-15T17:28:43.919Z",
+  "value": {
+    "rewardVisible": true,
+    "rewardRejectedToast": "当前小工具暂未开通赞赏",
+    "rewardHiddenAfterReject": true,
+    "saveRejectedToast": "保存失败：album permission denied",
+    "postRejectedToast": "发笔记失败：publish failed",
+    "afterModeSwitchToast": "发笔记失败：publish failed",
+    "countAfterStorageFail": "2 / 12",
+    "oldClientSaveToast": "当前小红书版本不支持保存到相册，请升级 App 后重试",
+    "oldClientPostToast": "当前小红书版本不支持发笔记，请升级 App 后重试"
+  },
+  "errors": []
+}

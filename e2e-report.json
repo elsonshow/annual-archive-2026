@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-15T16:12:31.585Z",
+  "at": "2026-12-15T16:20:44.313Z",
   "page": "file:///D:/code/makemoney/products/xhs-annual-2026/index.html",
   "value": {
     "steps": [
@@ -42,6 +42,12 @@
         "w": 1080,
         "h": 1440,
         "ready": true
+      },
+      {
+        "step": "cert-mode",
+        "ready": true,
+        "w": 1080,
+        "h": 1440
       },
       {
         "step": "platform-mock",
@@ -102,6 +108,15 @@
     "gridH": 1440,
     "gridStatus": "海报已生成，可以保存或发笔记",
     "backToSeason": "true",
+    "certHint": "年度奖状：写下名字与三件成就，生成一张给自己的奖状",
+    "certCardShown": true,
+    "textCardHidden": true,
+    "certReady": true,
+    "certSize": [
+      1080,
+      1440
+    ],
+    "certStatus": "海报已生成，可以保存或发笔记",
     "rewardHidden": false,
     "rewardHtml": "<button class=\"tip\" id=\"reward\" type=\"button\">♡ 如果它帮到了你</button>",
     "xhsRewardType": "function",

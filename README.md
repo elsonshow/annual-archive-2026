@@ -22,7 +22,8 @@
 
 ## 版本
 
-- **v1.3.3（本轮）**：照片改为**串行解码**（一次只解一张原图，避免 12 张 12MP 同时解码把手机内存打爆），并显示「处理中 n/N」进度；实测 12 张 12MP（4.52 MB JPEG）全部加入 **828 ms**、生成海报 **102 ms**、无异常。
+- **v1.3.4（本轮）**：处理 **EXIF 方向**——手机照片常把方向存在 EXIF 里。现代浏览器解码时会自动应用，但 Chrome 61 基线（安卓老 WebView）不会；现在读出 `orientation` 与 JPEG 原始宽高，只有在内核**没有**交换宽高（即未应用方向）时才手动把方向烘进像素，避免「旧机横着、现代机又转一次」。用一张 40×20、orientation=6 的合成 JPEG 验证：缩略图得到 20×40 竖图，且只应用一次。单测 201 → **206**。
+- **v1.3.3**：照片改为**串行解码**（一次只解一张原图，避免 12 张 12MP 同时解码把手机内存打爆），并显示「处理中 n/N」进度；实测 12 张 12MP（4.52 MB JPEG）全部加入 **828 ms**、生成海报 **102 ms**、无异常。
 - **v1.4**：新增**年度奖状**版式（名字 + 三件成就 → 1080×1440 奖状，含双线边框、超大 2026 水印、红色「四季存档」印章），版式切换会显示/隐藏对应输入卡；发笔记话题自动切换为 `#2026值得奖奖`；单测 195 → **201**。
 - **v1.3.2**：九宫格的挑选改为**在月份轴上等距取样**（12 个月里挑 9 张会覆盖 1 月到 12 月，而不是只取前 9 个月）；统计行不再在「每月只有 1 张」时硬说「最常在 1 月」；新增 **12 张照片压力测试**（上限、第 13 张被拒绝、两种版式都生成、无异常）。
 - **v1.3.1**：修内存问题——缩略图改成 canvas 生成的 dataURL（不再把 12 张原图的 objectURL 留在页面里），长边从 1024 降到 960，解码后立即 `revokeObjectURL`；e2e 断言页面里 **0 张 blob 图**。静态扫描的「唯一入口」改为只检查会进包的 4 个文件（`upload-card.html` 是开发用、不进 ZIP）。
@@ -44,16 +45,17 @@
 | ES2017 / Chrome 61 基线 | ✅ `acorn` 以 `ecmaVersion: 2017` 解析通过 |
 | 本地缓存用容器 Storage，禁止回退浏览器存储 | ✅ 仅 `setStorage/getStorage`（9.46+），失败只提示不回退 |
 | 图片预览 `data:`/`blob:` | ✅ 选图用 `URL.createObjectURL`，导出用 `canvas.toDataURL` |
-| ZIP ≤ 10 MiB / 解压 ≤ 30 MiB / ≤ 2000 条目 | ✅ 18,469 B 压缩 / 58,003 B 解压 / 4 条目 |
+| ZIP ≤ 10 MiB / 解压 ≤ 30 MiB / ≤ 2000 条目 | ✅ 19,320 B 压缩 / 60,731 B 解压 / 4 条目 |
 
 ## 可复跑的验证
 
 ```bash
-node test/core.test.js                          # 201/201：季节、月份压缩、统计、两种版式不越界不重叠、九宫格挑选、换行、EXIF
+node test/core.test.js                          # 206/206：季节、月份压缩、统计、两种版式不越界不重叠、九宫格挑选、换行、EXIF
 node tools/static-scan.mjs .                     # 55/55：内联脚本、行内事件、外域引用、禁用 API、ES2017、体积
 node tools/e2e.mjs .                             # 真 Chrome：两种版式各生成一次 1080×1440 + 切季节 + 降级提示
 node tools/stress-12.mjs .                       # 12 张上限压力：两种版式 1080×1440 + 第 13 张被拒绝
 node tools/stress-large.mjs .                     # 12 张 12MP 大图：耗时 + 结果（stress-large-report.json）
+node tools/exif-e2e.mjs .                         # EXIF orientation=6 的 40×20 JPEG → 缩略图应为 20×40（方向只应用一次）
 powershell -File tools/build-zip.ps1 -Root .     # 打包 + 结构/体积/SHA256 校验（zip-report.json）
 node tools/cover.mjs .                           # 提审封面 cover.png（四季档空白模板）
 node tools/note-shot.mjs .                       # 使用态截图 note-image-demo.png
@@ -62,8 +64,8 @@ node tools/note-shot.mjs .                       # 使用态截图 note-image-de
 实测记录（2026-12-15，本机 Chrome 159，Windows）：
 
 - `e2e-report.json`：7 张照片 → 四季档 `春 夏 夏 秋 冬 春 冬`、海报 1080×1440；切到九宫格 → 提示语与 9 格版式正确、海报 1080×1440；切回四季档 `aria-pressed=true`；切版式后旧海报正确失效；浏览器内保存降级为下载、发笔记提示需在小红书内打开；`browserErrors: []`。
-- `compliance-report.json`：55 项全部 PASS，包体 58,003 B。
-- `zip-report.json`：根入口 ✅、HTML 数 1、非法路径 0、SHA256 `590fa810…`。
+- `compliance-report.json`：55 项全部 PASS，包体 60,731 B。
+- `zip-report.json`：根入口 ✅、HTML 数 1、非法路径 0、SHA256 `0edd04c3…`。
 - 平台调用（mock，9.53.3+）：`writeTempFile` 收到 `data:image/png;base64,…`；`saveImageToPhotosAlbum` 收到 `tmp://poster.png`；`postNote` 收到 `pageType=photo_publish`、同一路径、含两个话题的正文；`rewardAuthor` 被调用、`setCloseRetentionEnabled({enabled:true})` 被调用。
 
 ## 赞赏（平台内测能力）
@@ -91,12 +93,13 @@ index.html          入口（唯一 HTML）
 style.css           样式（可内联，这里外置）
 core.js             纯逻辑：季节映射 / 统计 / 两种版式 / 九宫格挑选 / 换行 / EXIF（无 DOM）
 app.js              界面、Canvas 海报、平台 API 适配
-test/core.test.js   Node 断言（201）
+test/core.test.js   Node 断言（206）
 tools/static-scan.mjs 静态合规扫描（55）→ compliance-report.json
 tools/e2e.mjs       真浏览器 e2e → e2e-report.json / preview-poster.png / preview-grid.png
 tools/build-zip.ps1 打包 + 校验 → annual-2026-minitool.zip / zip-report.json
 tools/stress-12.mjs 12 张照片压力测试 → stress-season.png / stress-grid.png / stress-report.json
 tools/stress-large.mjs 12×12MP 大图压力 → stress-large.png / stress-large-report.json
+tools/exif-e2e.mjs  EXIF 方向测试 → exif-orientation-report.json
 tools/cover.mjs     提审封面 → cover.png
 tools/note-shot.mjs 使用态截图 → note-image-demo.png
 SUBMIT-GUIDE.md     10 分钟提审与发笔记步骤

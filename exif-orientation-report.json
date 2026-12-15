@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-15T17:18:05.449Z",
+  "value": {
+    "count": "1 / 12",
+    "thumbNatural": [
+      20,
+      40
+    ],
+    "thumbIsPortrait": true,
+    "posterReady": true,
+    "posterSize": [
+      1080,
+      1440
+    ],
+    "monthBadge": "6 月"
+  },
+  "errors": []
+}

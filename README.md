@@ -22,7 +22,8 @@
 
 ## 版本
 
-- **v1.3.10（本轮）**：处理 **HEIC**（iPhone 默认格式）——容器解不了时给明确提示「这是 HEIC 照片，当前环境解不了；请在相册里转成 JPG 再试」，部分失败时提示里也标出 HEIC；不崩、不把假照片塞进列表。新增 `tools/heic-e2e.mjs`（注入伪 HEIC，断言提示与计数）。
+- **v1.3.11（本轮）**：补一张 **16:9 封面** `cover-16x9.png`（1280×720）——控制台封面比例要求不明时两种都有；`tools/cover-16x9.mjs` 可重渲染。
+- **v1.3.10**：处理 **HEIC**（iPhone 默认格式）——容器解不了时给明确提示「这是 HEIC 照片，当前环境解不了；请在相册里转成 JPG 再试」，部分失败时提示里也标出 HEIC；不崩、不把假照片塞进列表。新增 `tools/heic-e2e.mjs`（注入伪 HEIC，断言提示与计数）。
 - **v1.3.9**：补上提审素材 **`icon.png`（1024×1024 方形）**——奶油纸底 + 2026 衬线 +「年度存档」+ 四季四色圆点，`tools/icon.mjs` 可重渲染。降低人的操作成本，也覆盖控制台可能要求的图标位。
 - **v1.3.8**：SUBMIT-GUIDE 增加「评选权重与笔记打法」——官方四维（使用 30% / 传播 20% / 视觉 30% / 主题 20%）+ 可照填的笔记清单（标题/首图/正文/话题/置顶评论/发布时间/二次传播），把分发当主战场。
 - **v1.3.7**：加一道**第三方规范交叉核对**——用社区维护的 `minitool-zip-builder`（官方 1.6.0 Skill 基线）里的 `zip-artifact-spec.md` 逐条对照：入口在根、只允许 html/css/js/图片/字体/json、脚本必须外置且为**经典脚本**（不用 module/import）、禁内联事件/`eval`/WASM/iframe/外域资源、路径用 `./`、单 HTML——全部满足；其 `audit_artifact.mjs` 对 dist 与 zip 均 **PASS（0 warning）**。
@@ -111,6 +112,7 @@ tools/exif-e2e.mjs  EXIF 方向测试 → exif-orientation-report.json
 tools/failure-e2e.mjs 失败路径测试 → failure-report.json
 tools/icon.mjs     渲染提审图标 → icon.png（1024×1024）
 tools/heic-e2e.mjs HEIC 拒绝路径测试 → 控制台输出
+tools/cover-16x9.mjs 渲染 16:9 封面 → cover-16x9.png（1280×720）
 注：third-party-audit.txt 是社区 Skill 的 audit_artifact.mjs 对我们 dist/zip 的输出（PASS）
 tools/cover.mjs     提审封面 → cover.png
 tools/note-shot.mjs 使用态截图 → note-image-demo.png

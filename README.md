@@ -22,7 +22,8 @@
 
 ## 版本
 
-- **v1.3.9（本轮）**：补上提审素材 **`icon.png`（1024×1024 方形）**——奶油纸底 + 2026 衬线 +「年度存档」+ 四季四色圆点，`tools/icon.mjs` 可重渲染。降低人的操作成本，也覆盖控制台可能要求的图标位。
+- **v1.3.10（本轮）**：处理 **HEIC**（iPhone 默认格式）——容器解不了时给明确提示「这是 HEIC 照片，当前环境解不了；请在相册里转成 JPG 再试」，部分失败时提示里也标出 HEIC；不崩、不把假照片塞进列表。新增 `tools/heic-e2e.mjs`（注入伪 HEIC，断言提示与计数）。
+- **v1.3.9**：补上提审素材 **`icon.png`（1024×1024 方形）**——奶油纸底 + 2026 衬线 +「年度存档」+ 四季四色圆点，`tools/icon.mjs` 可重渲染。降低人的操作成本，也覆盖控制台可能要求的图标位。
 - **v1.3.8**：SUBMIT-GUIDE 增加「评选权重与笔记打法」——官方四维（使用 30% / 传播 20% / 视觉 30% / 主题 20%）+ 可照填的笔记清单（标题/首图/正文/话题/置顶评论/发布时间/二次传播），把分发当主战场。
 - **v1.3.7**：加一道**第三方规范交叉核对**——用社区维护的 `minitool-zip-builder`（官方 1.6.0 Skill 基线）里的 `zip-artifact-spec.md` 逐条对照：入口在根、只允许 html/css/js/图片/字体/json、脚本必须外置且为**经典脚本**（不用 module/import）、禁内联事件/`eval`/WASM/iframe/外域资源、路径用 `./`、单 HTML——全部满足；其 `audit_artifact.mjs` 对 dist 与 zip 均 **PASS（0 warning）**。
 - **v1.3.6**：按 2026-11 公开复盘校正提审信息——上传入口是 **creator.xiaohongshu.com → Builder hub → 小工具**；版本配置里要手动勾 **「本地存储」** 权限（否则线上保存失败）；审核约 **1–2 个工作日**，因此最晚 **12-18** 提交。卡片与指南同步。
@@ -50,7 +51,7 @@
 | ES2017 / Chrome 61 基线 | ✅ `acorn` 以 `ecmaVersion: 2017` 解析通过 |
 | 本地缓存用容器 Storage，禁止回退浏览器存储 | ✅ 仅 `setStorage/getStorage`（9.46+），失败只提示不回退 |
 | 图片预览 `data:`/`blob:` | ✅ 选图用 `URL.createObjectURL`，导出用 `canvas.toDataURL` |
-| ZIP ≤ 10 MiB / 解压 ≤ 30 MiB / ≤ 2000 条目 | ✅ 19,320 B 压缩 / 60,731 B 解压 / 4 条目 |
+| ZIP ≤ 10 MiB / 解压 ≤ 30 MiB / ≤ 2000 条目 | ✅ 19,476 B 压缩 / 61,132 B 解压 / 4 条目 |
 
 ## 可复跑的验证
 
@@ -62,6 +63,7 @@ node tools/stress-12.mjs .                       # 12 张上限压力：两种�
 node tools/stress-large.mjs .                     # 12 张 12MP 大图：耗时 + 结果（stress-large-report.json）
 node tools/exif-e2e.mjs .                         # EXIF orientation=6 的 40×20 JPEG → 缩略图应为 20×40（方向只应用一次）
 node tools/failure-e2e.mjs .                      # 失败路径：相册拒绝 / 发笔记失败 / 赞赏未开通 / 旧客户端 / 存储被拒
+node tools/heic-e2e.mjs .                         # HEIC 解不了时给明确提示、不加假照片
 powershell -File tools/build-zip.ps1 -Root .     # 打包 + 结构/体积/SHA256 校验（zip-report.json）
 node tools/cover.mjs .                           # 提审封面 cover.png（四季档空白模板）
 node tools/note-shot.mjs .                       # 使用态截图 note-image-demo.png
@@ -70,8 +72,8 @@ node tools/note-shot.mjs .                       # 使用态截图 note-image-de
 实测记录（2026-12-15，本机 Chrome 159，Windows）：
 
 - `e2e-report.json`：7 张照片 → 四季档 `春 夏 夏 秋 冬 春 冬`、海报 1080×1440；切到九宫格 → 提示语与 9 格版式正确、海报 1080×1440；切回四季档 `aria-pressed=true`；切版式后旧海报正确失效；浏览器内保存降级为下载、发笔记提示需在小红书内打开；`browserErrors: []`。
-- `compliance-report.json`：55 项全部 PASS，包体 60,731 B。
-- `zip-report.json`：根入口 ✅、HTML 数 1、非法路径 0、SHA256 `0edd04c3…`。
+- `compliance-report.json`：55 项全部 PASS，包体 61,132 B。
+- `zip-report.json`：根入口 ✅、HTML 数 1、非法路径 0、SHA256 `ab13d587…`。
 - 平台调用（mock，9.53.3+）：`writeTempFile` 收到 `data:image/png;base64,…`；`saveImageToPhotosAlbum` 收到 `tmp://poster.png`；`postNote` 收到 `pageType=photo_publish`、同一路径、含两个话题的正文；`rewardAuthor` 被调用、`setCloseRetentionEnabled({enabled:true})` 被调用。
 
 ## 赞赏（平台内测能力）
@@ -108,6 +110,7 @@ tools/stress-large.mjs 12×12MP 大图压力 → stress-large.png / stress-large
 tools/exif-e2e.mjs  EXIF 方向测试 → exif-orientation-report.json
 tools/failure-e2e.mjs 失败路径测试 → failure-report.json
 tools/icon.mjs     渲染提审图标 → icon.png（1024×1024）
+tools/heic-e2e.mjs HEIC 拒绝路径测试 → 控制台输出
 注：third-party-audit.txt 是社区 Skill 的 audit_artifact.mjs 对我们 dist/zip 的输出（PASS）
 tools/cover.mjs     提审封面 → cover.png
 tools/note-shot.mjs 使用态截图 → note-image-demo.png

@@ -220,6 +220,43 @@ var AnnualCore = (function () {
     return chosen.map(function (x) { return x.p; });
   }
 
+  // 奖状版式：静态坐标，单独列出以便测试边界
+  var CERT = {
+    width: 1080,
+    height: 1440,
+    frameOuter: 40,
+    frameInner: 64,
+    labelY: 120,
+    titleY: 252,
+    grantY: 336,
+    nameY: 424,
+    ruleY: 458,
+    achTop: 600,
+    achLineH: 88,
+    achMax: 3,
+    dateY: 1120,
+    sealX: 848,
+    sealY: 1150,
+    sealR: 70,
+    footerY: 1328
+  };
+
+  function certLayout(names) {
+    var lines = [];
+    var list = names || [];
+    for (var i = 0; i < CERT.achMax; i++) {
+      lines.push({ index: i, y: CERT.achTop + i * CERT.achLineH, text: list[i] || '' });
+    }
+    return {
+      width: CERT.width,
+      height: CERT.height,
+      name: { x: CERT.width / 2, y: CERT.nameY },
+      achievements: lines,
+      date: { x: CERT.width / 2, y: CERT.dateY },
+      seal: { x: CERT.sealX, y: CERT.sealY, r: CERT.sealR }
+    };
+  }
+
   // 逐字测量换行（中文无空格，按字宽切开），measure(str) 由调用方提供
   function wrapByMeasure(text, maxWidth, measure, maxLines) {
     var s = String(text == null ? '' : text);
@@ -311,6 +348,8 @@ var AnnualCore = (function () {
     GRID: GRID,
     gridLayout: gridLayout,
     pickGridPhotos: pickGridPhotos,
+    CERT: CERT,
+    certLayout: certLayout,
     posterLayout: posterLayout,
     wrapByMeasure: wrapByMeasure,
     parseExifDate: parseExifDate

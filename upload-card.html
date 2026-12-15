@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>上传与发笔记 · 10 分钟</title>
+<style>
+  :root{--paper:#F7F2E9;--card:#FFFDF8;--ink:#1E1A15;--muted:#7A6E5F;--line:#E4D8C4;--accent:#C8402F}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  .wrap{padding:26px 22px 30px}
+  .kicker{font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.18em;color:var(--muted)}
+  h1{font-size:25px;line-height:1.25;margin:10px 0 6px;letter-spacing:-.01em}
+  h1 em{font-style:normal;color:var(--accent)}
+  .sub{margin:0;color:var(--muted);font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 16px 6px;margin-top:16px}
+  .card h2{font-size:14px;margin:0 0 10px;letter-spacing:.02em}
+  ol{margin:0 0 10px;padding-left:20px}
+  li{margin:0 0 12px}
+  li b{display:block;font-size:14px}
+  li span{color:var(--muted);font-size:12.5px}
+  code{font:500 12px/1.4 ui-monospace,Consolas,monospace;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
+  .meta{margin-top:4px;color:var(--muted);font-size:12px}
+  .check{list-style:none;padding:0;margin:4px 0 10px}
+  .check li{position:relative;padding-left:22px;margin:0 0 9px;font-size:13.5px}
+  .check li:before{content:"";position:absolute;left:0;top:4px;width:13px;height:13px;border:1.5px solid var(--line);border-radius:4px}
+  .foot{margin-top:18px;color:var(--muted);font-size:12px;text-align:center;line-height:1.7}
+  .tag{display:inline-block;background:#F6DFD8;color:var(--accent);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">FOUR SEASONS · 2026</p>
+  <h1>上传与发笔记<br><em>10 分钟</em>清单</h1>
+  <p class="sub">工具已经做完并逐项验证；只有上传与发笔记需要你的小红书账号。</p>
+
+  <section class="card">
+    <h2>一 · 上传</h2>
+    <ol>
+      <li><b>打开小工具上传页</b><span>开发文档站 miniapp-sandbox.xiaohongshu.com 或 App 内「我的应用」入口</span></li>
+      <li><b>第二步直接传 ZIP</b><span>用 <code>annual-2026-minitool.zip</code>（15,935 B，SHA256 <code>83705b4c…</code>）</span></li>
+      <li><b>第一步若要求改写口令</b><span>把口令交给 AI 时附上这 4 个文件；若改了代码，重跑 <code>node tools/static-scan.mjs .</code>，55 项全过再继续</span></li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>二 · 真机预览（3 分钟）</h2>
+    <ul class="check">
+      <li>选 3–5 张照片，看是否自动分到春 / 夏 / 秋 / 冬</li>
+      <li>点「九宫格」，确认版式切换正常</li>
+      <li>保存到相册一次（会弹相册权限）</li>
+      <li>发笔记：能打开发布页、正文带两个话题（别真发）</li>
+      <li>若出现「一起赞赏」入口，点一次失败也正常（内测白名单）</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>三 · 提审信息</h2>
+    <ol>
+      <li><b>工具名</b><span>四季存档 2026</span></li>
+      <li><b>一句话简介</b><span>选几张照片，按月份自动归到春夏秋冬，生成年度存档海报</span></li>
+      <li><b>封面</b><span><code>cover.png</code>（1080×1440）</span></li>
+      <li><b>权限</b><span>仅相册（保存图片）；不联网、不定位、不通知</span></li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>四 · 发笔记</h2>
+    <ol>
+      <li><b>标题</b><span>把 2026 的照片，摊开成四季</span></li>
+      <li><b>正文必须带</b><span><span class="tag">#年度存档小工具大赏</span> + <span class="tag">#存档我的春夏秋冬</span></span></li>
+      <li><b>配图顺序</b><span>1 成品海报 · 2 九宫格 · 3 界面长图</span></li>
+      <li><b>把工具挂到笔记上</b><span>发布页里选「小工具」</span></li>
+    </ol>
+    <p class="meta">截止 12-21；结果 12-24；12-27 上年终活动页。提审细节见 SUBMIT-GUIDE.md。</p>
+  </section>
+
+  <p class="foot">照片只在本机处理 · 不上传、不联网<br>详细步骤：SUBMIT-GUIDE.md</p>
+</div>
+</body>
+</html>

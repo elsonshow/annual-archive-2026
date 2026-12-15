@@ -20,7 +20,8 @@
 
 ## 版本
 
-- **v1.2（本轮）**：新增九宫格版式与挑选算法（含 30 项单测），切版式会清空旧海报并重新生成；发笔记话题按版式切换。
+- **v1.3（本轮）**：接入平台 **赞赏（rewardAuthor，内测）** —— 生成过海报后才显示入口，客户端 9.53.3+ 且方法存在才展示；赞赏成功后开启「关闭挽留」；失败即隐藏入口不打扰。补一个 9.53.3+ 的 mock 端到端，验证保存 / 发笔记 / 赞赏的真实调用参数。
+- **v1.2**：新增九宫格版式与挑选算法（含 30 项单测），切版式会清空旧海报并重新生成；发笔记话题按版式切换。
 - v1.1：纸面点阵、四季色条、品牌落款；修掉旧客户端里「保存到相册」静默降级为下载的误导行为；加使用态截图。
 - v1.0：四季档、EXIF 月份、保存与发笔记。
 
@@ -36,7 +37,7 @@
 | ES2017 / Chrome 61 基线 | ✅ `acorn` 以 `ecmaVersion: 2017` 解析通过 |
 | 本地缓存用容器 Storage，禁止回退浏览器存储 | ✅ 仅 `setStorage/getStorage`（9.46+），失败只提示不回退 |
 | 图片预览 `data:`/`blob:` | ✅ 选图用 `URL.createObjectURL`，导出用 `canvas.toDataURL` |
-| ZIP ≤ 10 MiB / 解压 ≤ 30 MiB / ≤ 2000 条目 | ✅ 15,294 B 压缩 / 45,787 B 解压 / 4 条目 |
+| ZIP ≤ 10 MiB / 解压 ≤ 30 MiB / ≤ 2000 条目 | ✅ 15,935 B 压缩 / 48,171 B 解压 / 4 条目 |
 
 ## 可复跑的验证
 
@@ -52,12 +53,25 @@ node tools/note-shot.mjs .                       # 使用态截图 note-image-de
 实测记录（2026-12-15，本机 Chrome 159，Windows）：
 
 - `e2e-report.json`：7 张照片 → 四季档 `春 夏 夏 秋 冬 春 冬`、海报 1080×1440；切到九宫格 → 提示语与 9 格版式正确、海报 1080×1440；切回四季档 `aria-pressed=true`；切版式后旧海报正确失效；浏览器内保存降级为下载、发笔记提示需在小红书内打开；`browserErrors: []`。
-- `compliance-report.json`：55 项全部 PASS，包体 45,787 B。
-- `zip-report.json`：根入口 ✅、HTML 数 1、非法路径 0、SHA256 `b1c40ef5…`。
+- `compliance-report.json`：55 项全部 PASS，包体 48,171 B。
+- `zip-report.json`：根入口 ✅、HTML 数 1、非法路径 0、SHA256 `83705b4c…`。
+- 平台调用（mock，9.53.3+）：`writeTempFile` 收到 `data:image/png;base64,…`；`saveImageToPhotosAlbum` 收到 `tmp://poster.png`；`postNote` 收到 `pageType=photo_publish`、同一路径、含两个话题的正文；`rewardAuthor` 被调用、`setCloseRetentionEnabled({enabled:true})` 被调用。
+
+## 赞赏（平台内测能力）
+
+活动规则允许的唯一站内付费形态是「赞赏」。本工具只在**确认可用**时展示入口：
+
+- 客户端 9.53.3+（`9533`）且 `rewardAuthor` 方法存在；
+- 生成过海报之后才出现，避免一进来就要钱；
+- 赞赏成功后调用 `setCloseRetentionEnabled({enabled: true})`（官方要求与赞赏配合使用）；
+- 调用失败 → 隐藏入口并提示「暂未开通」，不再反复打扰。
+
+**未验证**：赞赏能力需要平台开通（内测），本机无法确认当前账号是否已开通；上架后若入口不出现，说明未开通，属于预期降级。
 
 ## 未验证（不冒充已验证）
 
-- **没有在真实小红书客户端/真机里跑过**：本机没有开发者账号，也没有可登录的客户端。`saveImageToPhotosAlbum`、`postNote`、`setStorage` 的调用签名按官方文档写，但真机回执未测。
+- **没有在真实小红书客户端/真机里跑过**：本机没有开发者账号，也没有可登录的客户端。`saveImageToPhotosAlbum`、`postNote`、`setStorage`、`rewardAuthor` 的调用参数按官方文档写，并用 mock 端到端验证过调用序列，但真机回执未测。
+- 选图依赖容器对 `<input type="file">` 的支持（官方能力清单 §2.3：系统选择器接管，仅支持图片/视频），这一点已按文档核对，但真机行为未测。
 - **没有提交提审**：需要你的账号（见 `SUBMIT-GUIDE.md`）。
 - 活动页原文未逐字核对，时间线与奖项来自两篇独立二手解读（WeaveFox 2026-12-07 / 12-09），以官方活动页为准。
 

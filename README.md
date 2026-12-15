@@ -22,7 +22,8 @@
 
 ## 版本
 
-- **v1.3.6（本轮）**：按 2026-11 公开复盘校正提审信息——上传入口是 **creator.xiaohongshu.com → Builder hub → 小工具**；版本配置里要手动勾 **「本地存储」** 权限（否则线上保存失败）；审核约 **1–2 个工作日**，因此最晚 **12-18** 提交。卡片与指南同步。
+- **v1.3.7（本轮）**：加一道**第三方规范交叉核对**——用社区维护的 `minitool-zip-builder`（官方 1.6.0 Skill 基线）里的 `zip-artifact-spec.md` 逐条对照：入口在根、只允许 html/css/js/图片/字体/json、脚本必须外置且为**经典脚本**（不用 module/import）、禁内联事件/`eval`/WASM/iframe/外域资源、路径用 `./`、单 HTML——全部满足；其 `audit_artifact.mjs` 对 dist 与 zip 均 **PASS（0 warning）**。
+- **v1.3.6**：按 2026-11 公开复盘校正提审信息——上传入口是 **creator.xiaohongshu.com → Builder hub → 小工具**；版本配置里要手动勾 **「本地存储」** 权限（否则线上保存失败）；审核约 **1–2 个工作日**，因此最晚 **12-18** 提交。卡片与指南同步。
 - **v1.3.5**：新增**失败路径 e2e**（不改产品代码，只补验证）——相册拒绝、发笔记失败、赞赏未开通、旧客户端 9.40（<9.42）、存储读写被拒，全部走通且提示正确：保存失败显示「保存失败：…」、发笔记失败显示「发笔记失败：…」、赞赏被拒后入口隐藏并提示「暂未开通」、旧客户端提示「请升级 App」而不是静默下载、存储失败不崩。
 - **v1.3.4**：处理 **EXIF 方向**——手机照片常把方向存在 EXIF 里。现代浏览器解码时会自动应用，但 Chrome 61 基线（安卓老 WebView）不会；现在读出 `orientation` 与 JPEG 原始宽高，只有在内核**没有**交换宽高（即未应用方向）时才手动把方向烘进像素，避免「旧机横着、现代机又转一次」。用一张 40×20、orientation=6 的合成 JPEG 验证：缩略图得到 20×40 竖图，且只应用一次。单测 201 → **206**。
 - **v1.3.3**：照片改为**串行解码**（一次只解一张原图，避免 12 张 12MP 同时解码把手机内存打爆），并显示「处理中 n/N」进度；实测 12 张 12MP（4.52 MB JPEG）全部加入 **828 ms**、生成海报 **102 ms**、无异常。
@@ -104,6 +105,7 @@ tools/stress-12.mjs 12 张照片压力测试 → stress-season.png / stress-grid
 tools/stress-large.mjs 12×12MP 大图压力 → stress-large.png / stress-large-report.json
 tools/exif-e2e.mjs  EXIF 方向测试 → exif-orientation-report.json
 tools/failure-e2e.mjs 失败路径测试 → failure-report.json
+注：third-party-audit.txt 是社区 Skill 的 audit_artifact.mjs 对我们 dist/zip 的输出（PASS）
 tools/cover.mjs     提审封面 → cover.png
 tools/note-shot.mjs 使用态截图 → note-image-demo.png
 SUBMIT-GUIDE.md     10 分钟提审与发笔记步骤

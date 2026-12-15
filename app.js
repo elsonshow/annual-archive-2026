@@ -121,6 +121,19 @@
     return { source: canvas, w: canvas.width, h: canvas.height };
   }
 
+  // 缩略图用 canvas 生成 dataURL，避免把原图 objectURL 留在页面里（12 张原图解码在手机上会吃内存）
+  function makeThumb(source, maxSide) {
+    var w = source.width || source.naturalWidth;
+    var h = source.height || source.naturalHeight;
+    var scale = Math.min(1, maxSide / Math.max(w, h));
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * scale));
+    c.height = Math.max(1, Math.round(h * scale));
+    var ctx = c.getContext('2d');
+    ctx.drawImage(source, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.78);
+  }
+
   function addFiles(fileList) {
     var files = [];
     for (var i = 0; i < fileList.length; i++) files.push(fileList[i]);
@@ -135,11 +148,14 @@
         var month = exif && exif.month ? exif.month : monthOfFile(file);
         var url = URL.createObjectURL(file);
         return loadImage(url).then(function (img) {
-          var scaled = downscale(img, 1024);
+          var scaled = downscale(img, 960);
+          var thumb = '';
+          try { thumb = makeThumb(scaled.source, 160); } catch (e) { thumb = url; }
+          if (thumb !== url) URL.revokeObjectURL(url);
           return {
             id: 'p' + Date.now() + '-' + index,
             name: file.name || 'photo',
-            url: url,
+            thumb: thumb,
             source: scaled.source,
             w: scaled.w,
             h: scaled.h,
@@ -178,7 +194,7 @@
 
   function removePhoto(photo) {
     state.photos = state.photos.filter(function (p) { return p.id !== photo.id; });
-    if (photo.url) URL.revokeObjectURL(photo.url);
+    if (photo.url) URL.revokeObjectURL(photo.url); // 兼容旧数据；新数据只有 thumb
     renderPhotos();
     resetPoster();
   }
@@ -704,7 +720,7 @@
       item.className = 'photo';
 
       var img = document.createElement('img');
-      img.src = photo.url;
+      img.src = photo.thumb;
       img.alt = photo.name;
       item.appendChild(img);
 

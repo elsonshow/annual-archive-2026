@@ -1,0 +1,30 @@
+{
+  "at": "2026-12-15T16:39:53.697Z",
+  "value": {
+    "bytes": 4519584,
+    "addMs": 828,
+    "count": "12 / 12",
+    "thumbs": [
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/",
+      "data:image/"
+    ],
+    "generateMs": 102,
+    "ready": true,
+    "size": [
+      1080,
+      1440
+    ],
+    "status": "海报已生成，可以保存或发笔记"
+  },
+  "errors": []
+}

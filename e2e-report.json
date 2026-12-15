@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-15T14:24:08.286Z",
+  "at": "2026-12-15T14:32:49.701Z",
   "page": "file:///D:/code/makemoney/products/xhs-annual-2026/index.html",
   "value": {
     "steps": [
@@ -19,7 +19,7 @@
       {
         "step": "poster-generated",
         "ready": true,
-        "srcLen": 424882,
+        "srcLen": 434282,
         "w": 1080,
         "h": 1440,
         "status": "海报已生成，可以保存或发笔记"
@@ -57,7 +57,7 @@
       "1 月"
     ],
     "ready": true,
-    "srcLen": 424882,
+    "srcLen": 434282,
     "imgW": 1080,
     "imgH": 1440,
     "status": "海报已生成，可以保存或发笔记",

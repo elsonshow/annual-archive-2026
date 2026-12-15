@@ -1,7 +1,7 @@
 ﻿{
     "zip":  "D:\\code\\makemoney\\products\\xhs-annual-2026\\annual-2026-minitool.zip",
-    "bytes":  13144,
-    "unzippedBytes":  36011,
+    "bytes":  13384,
+    "unzippedBytes":  36764,
     "entries":  4,
     "rootIndexHtml":  true,
     "htmlCount":  1,
@@ -9,12 +9,12 @@
     "under10MiB":  true,
     "unzippedUnder30MiB":  true,
     "under2000Entries":  true,
-    "sha256":  "d5bcf20da7791cd9e9e0fb12d8715e573b9a17acc12c35fd7bfe0403de2d1915",
+    "sha256":  "fa741d204fb49c952a93a87e5b3388b96c52314abe50e5cda076295b5ce068ce",
     "files":  [
                   {
                       "name":  "app.js",
-                      "compressed":  6673,
-                      "size":  20746
+                      "compressed":  6913,
+                      "size":  21499
                   },
                   {
                       "name":  "core.js",

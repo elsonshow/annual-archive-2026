@@ -21,8 +21,9 @@
 
 ## 版本
 
-- **v1.3（本轮）**：接入平台 **赞赏（rewardAuthor，内测）** —— 生成过海报后才显示入口，客户端 9.53.3+ 且方法存在才展示；赞赏成功后开启「关闭挽留」；失败即隐藏入口不打扰。补一个 9.53.3+ 的 mock 端到端，验证保存 / 发笔记 / 赞赏的真实调用参数。
-- **v1.25（本轮）**：新增 `UPLOAD-CARD.png`（1170×4830，一页版上传与发笔记清单，可直接存手机）+ 生成脚本 `tools/upload-card.mjs` 与源文件 `upload-card.html`。
+- **v1.3.1（本轮）**：修内存问题——缩略图改成 canvas 生成的 dataURL（不再把 12 张原图的 objectURL 留在页面里），长边从 1024 降到 960，解码后立即 `revokeObjectURL`；e2e 断言页面里 **0 张 blob 图**。静态扫描的「唯一入口」改为只检查会进包的 4 个文件（`upload-card.html` 是开发用、不进 ZIP）。
+- **v1.3**：接入平台 **赞赏（rewardAuthor，内测）** —— 生成过海报后才显示入口，客户端 9.53.3+ 且方法存在才展示；赞赏成功后开启「关闭挽留」；失败即隐藏入口不打扰。补一个 9.53.3+ 的 mock 端到端，验证保存 / 发笔记 / 赞赏的真实调用参数。
+- **v1.25（本轮）**：新增 `UPLOAD-CARD.png`（1170×4980，一页版上传与发笔记清单，可直接存手机）+ 生成脚本 `tools/upload-card.mjs` 与源文件 `upload-card.html`。
 - **v1.2**：新增九宫格版式与挑选算法（含 30 项单测），切版式会清空旧海报并重新生成；发笔记话题按版式切换。
 - v1.1：纸面点阵、四季色条、品牌落款；修掉旧客户端里「保存到相册」静默降级为下载的误导行为；加使用态截图。
 - v1.0：四季档、EXIF 月份、保存与发笔记。
@@ -39,7 +40,7 @@
 | ES2017 / Chrome 61 基线 | ✅ `acorn` 以 `ecmaVersion: 2017` 解析通过 |
 | 本地缓存用容器 Storage，禁止回退浏览器存储 | ✅ 仅 `setStorage/getStorage`（9.46+），失败只提示不回退 |
 | 图片预览 `data:`/`blob:` | ✅ 选图用 `URL.createObjectURL`，导出用 `canvas.toDataURL` |
-| ZIP ≤ 10 MiB / 解压 ≤ 30 MiB / ≤ 2000 条目 | ✅ 15,935 B 压缩 / 48,171 B 解压 / 4 条目 |
+| ZIP ≤ 10 MiB / 解压 ≤ 30 MiB / ≤ 2000 条目 | ✅ 16,164 B 压缩 / 48,993 B 解压 / 4 条目 |
 
 ## 可复跑的验证
 
@@ -55,8 +56,8 @@ node tools/note-shot.mjs .                       # 使用态截图 note-image-de
 实测记录（2026-12-15，本机 Chrome 159，Windows）：
 
 - `e2e-report.json`：7 张照片 → 四季档 `春 夏 夏 秋 冬 春 冬`、海报 1080×1440；切到九宫格 → 提示语与 9 格版式正确、海报 1080×1440；切回四季档 `aria-pressed=true`；切版式后旧海报正确失效；浏览器内保存降级为下载、发笔记提示需在小红书内打开；`browserErrors: []`。
-- `compliance-report.json`：55 项全部 PASS，包体 48,171 B。
-- `zip-report.json`：根入口 ✅、HTML 数 1、非法路径 0、SHA256 `83705b4c…`。
+- `compliance-report.json`：55 项全部 PASS，包体 48,993 B。
+- `zip-report.json`：根入口 ✅、HTML 数 1、非法路径 0、SHA256 `30b2d83b…`。
 - 平台调用（mock，9.53.3+）：`writeTempFile` 收到 `data:image/png;base64,…`；`saveImageToPhotosAlbum` 收到 `tmp://poster.png`；`postNote` 收到 `pageType=photo_publish`、同一路径、含两个话题的正文；`rewardAuthor` 被调用、`setCloseRetentionEnabled({enabled:true})` 被调用。
 
 ## 赞赏（平台内测能力）

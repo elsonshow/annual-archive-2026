@@ -22,7 +22,8 @@
 
 ## 版本
 
-- **v1.3.11（本轮）**：补一张 **16:9 封面** `cover-16x9.png`（1280×720）——控制台封面比例要求不明时两种都有；`tools/cover-16x9.mjs` 可重渲染。
+- **v1.3.12（本轮）**：Chrome 61 兼容修正——去掉 flex `gap`（Chrome 84+ 才支持）改用 margin；`.photo` 的 `aspect-ratio`（Chrome 88+）改为 `padding-top:100%` + 绝对定位图片；grid 间距写成 `grid-gap` 兼容形式。206 单测 / 55 合规 / e2e / 压力仍全过；`es-check es2017` 通过。
+- **v1.3.11**：补一张 **16:9 封面** `cover-16x9.png`（1280×720）——控制台封面比例要求不明时两种都有；`tools/cover-16x9.mjs` 可重渲染。
 - **v1.3.10**：处理 **HEIC**（iPhone 默认格式）——容器解不了时给明确提示「这是 HEIC 照片，当前环境解不了；请在相册里转成 JPG 再试」，部分失败时提示里也标出 HEIC；不崩、不把假照片塞进列表。新增 `tools/heic-e2e.mjs`（注入伪 HEIC，断言提示与计数）。
 - **v1.3.9**：补上提审素材 **`icon.png`（1024×1024 方形）**——奶油纸底 + 2026 衬线 +「年度存档」+ 四季四色圆点，`tools/icon.mjs` 可重渲染。降低人的操作成本，也覆盖控制台可能要求的图标位。
 - **v1.3.8**：SUBMIT-GUIDE 增加「评选权重与笔记打法」——官方四维（使用 30% / 传播 20% / 视觉 30% / 主题 20%）+ 可照填的笔记清单（标题/首图/正文/话题/置顶评论/发布时间/二次传播），把分发当主战场。
@@ -52,7 +53,7 @@
 | ES2017 / Chrome 61 基线 | ✅ `acorn` 以 `ecmaVersion: 2017` 解析通过 |
 | 本地缓存用容器 Storage，禁止回退浏览器存储 | ✅ 仅 `setStorage/getStorage`（9.46+），失败只提示不回退 |
 | 图片预览 `data:`/`blob:` | ✅ 选图用 `URL.createObjectURL`，导出用 `canvas.toDataURL` |
-| ZIP ≤ 10 MiB / 解压 ≤ 30 MiB / ≤ 2000 条目 | ✅ 19,476 B 压缩 / 61,132 B 解压 / 4 条目 |
+| ZIP ≤ 10 MiB / 解压 ≤ 30 MiB / ≤ 2000 条目 | ✅ 19,508 B 压缩 / 61,258 B 解压 / 4 条目 |
 
 ## 可复跑的验证
 
@@ -73,8 +74,8 @@ node tools/note-shot.mjs .                       # 使用态截图 note-image-de
 实测记录（2026-12-15，本机 Chrome 159，Windows）：
 
 - `e2e-report.json`：7 张照片 → 四季档 `春 夏 夏 秋 冬 春 冬`、海报 1080×1440；切到九宫格 → 提示语与 9 格版式正确、海报 1080×1440；切回四季档 `aria-pressed=true`；切版式后旧海报正确失效；浏览器内保存降级为下载、发笔记提示需在小红书内打开；`browserErrors: []`。
-- `compliance-report.json`：55 项全部 PASS，包体 61,132 B。
-- `zip-report.json`：根入口 ✅、HTML 数 1、非法路径 0、SHA256 `ab13d587…`。
+- `compliance-report.json`：55 项全部 PASS，包体 61,258 B。
+- `zip-report.json`：根入口 ✅、HTML 数 1、非法路径 0、SHA256 `83aa9352…`。
 - 平台调用（mock，9.53.3+）：`writeTempFile` 收到 `data:image/png;base64,…`；`saveImageToPhotosAlbum` 收到 `tmp://poster.png`；`postNote` 收到 `pageType=photo_publish`、同一路径、含两个话题的正文；`rewardAuthor` 被调用、`setCloseRetentionEnabled({enabled:true})` 被调用。
 
 ## 赞赏（平台内测能力）
